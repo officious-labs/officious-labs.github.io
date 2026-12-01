@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261125142246">
+<meta name="officious-page" content="20261201164610">
 <meta name="officious-appli" content="saison">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -5491,6 +5491,45 @@ body.sans-taches #propositions {
 .f-v[data-v='programme'] {
   flex-grow: 1.4;
 }
+/* 0.95 : lieu à confirmer ({lieu Bach ?}) : « ? » ocre après le nom, pastille en pointillé, bouton « ? À confirmer » */
+.doute-q {
+  color: var(--ocre);
+  font-weight: 700;
+}
+.pastille.doute {
+  border-style: dashed;
+}
+.fa-lieu.doute .pt-lieu {
+  outline: 1px dashed var(--ocre);
+  outline-offset: 2px;
+}
+.doute-btn {
+  display: block;
+  width: auto;
+  align-self: flex-start;
+  margin: 0 0 0.45rem;
+}
+.doute-btn[hidden] {
+  display: none;
+}
+.doute-btn[aria-pressed='true'],
+#creer .doute-btn[aria-pressed='true'] {
+  background: var(--ocre);
+  color: var(--papier);
+  border-color: var(--ocre);
+}
+.cr-lieu-ligne {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+.cr-lieu-ligne .doute-btn {
+  margin: 0;
+}
+#creer:not(.lieu-replie) .cr-lieu-ligne .doute-btn {
+  margin-bottom: 0.4rem;
+}
 </style>
 </head>
 <body>
@@ -5667,6 +5706,7 @@ body.sans-taches #propositions {
     <div class="rg" data-rg="lieu">
       <div class="rg-t" role="button" tabindex="0"><span class="rg-l">Lieu</span><span class="rg-v" id="vLieu"></span></div>
       <div class="rg-c">
+        <button type="button" id="fLieuDoute" class="puce doute-btn" aria-pressed="false" title="Lieu pressenti, pas encore sûr : « ? » dans l’interne, absent des affiches publiques" hidden>? À confirmer</button>
         <input id="fLieuLibre" placeholder="Lieu" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="fLieuListe" aria-label="Lieu">
         <div id="fLieuListe" class="f-lieux" role="listbox" aria-label="Lieux"></div>
       </div>
@@ -5936,7 +5976,7 @@ body.sans-taches #propositions {
       </div>
       <section class="cr-pan cr-ou-pan" aria-label="Où">
         <p class="cr-q">Où ?</p>
-        <button type="button" id="crLieuChoisi" class="cr-lieu-choisi" title="Changer de lieu"></button>
+        <div class="cr-lieu-ligne"><button type="button" id="crLieuChoisi" class="cr-lieu-choisi" title="Changer de lieu"></button><button type="button" id="crLieuDoute" class="puce doute-btn" aria-pressed="false" title="Lieu pressenti, pas encore sûr : « ? » dans l’interne, absent des affiches publiques" hidden>? À confirmer</button></div>
         <input id="crLieu" placeholder="Lieu" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="crLieux" aria-label="Lieu" enterkeyhint="done">
         <div id="crLieux" class="f-lieux cr-lieux" role="listbox" aria-label="Lieux"></div>
         <p class="cr-passer"><button type="button" class="lien" id="crSansLieu" hidden>Sans lieu</button><span id="crSansLieuSep" hidden> · </span><button type="button" class="lien" id="crLieuxF">Lieux…</button></p>
@@ -10872,6 +10912,7 @@ function evVide() {
     pratique: '' /* tarif, réservation, contact (public) */,
     remarque: '',
     lieu: '',
+    lieuIncertain: false /* 0.95 : {lieu Bach ?} : lieu pressenti, à confirmer (« Bach ? » en interne ; tu en public) */,
     accomp: '',
     statut: '',
     interne: false,
@@ -10957,6 +10998,7 @@ function parse(texte) {
       if ((k = t.match(/^id (.+)$/))) ev.id = k[1].trim();
       else if ((k = t.match(/^date « (.*) »$/))) ev.libelle = k[1];
       else if ((k = t.match(/^horaire « (.*) »$/))) ev.horaire = k[1];
+      else if ((k = t.match(/^lieu (.+) \?$/))) Object.assign(ev, { lieu: k[1].trim(), lieuIncertain: true });
       else if ((k = t.match(/^lieu (.+)$/))) ev.lieu = k[1].trim();
       else if ((k = t.match(/^accompagnement (.+)$/))) ev.accomp = k[1].trim();
       else if (t === 'semaine') ev.semaine = true;
@@ -11071,7 +11113,7 @@ function ligneEv(e) {
   if (e.semaine) j.push('semaine');
   if (e.heureInconnue) j.push('heure ?');
   if (e.horaire) j.push('horaire « ' + e.horaire + ' »');
-  if (e.lieu) j.push('lieu ' + e.lieu);
+  if (e.lieu) j.push('lieu ' + e.lieu + (e.lieuIncertain ? ' ?' : ''));
   if (e.accomp) j.push('accompagnement ' + e.accomp);
   if (e.statut) j.push(e.statut);
   if (e.interne) j.push('interne');
@@ -11133,6 +11175,7 @@ const CHAMPS = [
   'pratique',
   'remarque',
   'lieu',
+  'lieuIncertain',
   'accomp',
   'statut',
   'interne',
@@ -11429,7 +11472,25 @@ function titreHtml(t) {
   const p = (t || '').split('|').map(x => x.trim()).filter(Boolean);
   return p.length < 2 ? rich(t) : p.map(x => '<span class="seg">' + rich(x) + '</span>').join(' ');
 }
+/** Le lieu d'une date, avec sa couleur. 0.95 : un lieu à confirmer ({lieu Bach ?}) garde sa couleur et porte
+ *  `doute` : les vues internes écrivent « Bach ? » (douteDe), les vues publiques le taisent (lieuPublic). */
 function lieuDe(e) {
+  const L = lieuSur(e);
+  return L && e.lieuIncertain ? { ...L, doute: true } : L;
+}
+/** Vues publiques (affiches publiques, mail aux familles, page du PDF) : pas de lieu tant qu'il est à confirmer. */
+const lieuPublic = e => (e.lieuIncertain ? null : lieuDe(e));
+/** « ? » à écrire après le nom d'un lieu à confirmer (typo y met l'espace fine). */
+const douteDe = L => (L && L.doute ? ' ?' : '');
+/** Le même, en HTML, pour les vues qui composent le nom elles-mêmes (fiche, création, « À compléter »). */
+const douteHtml = L => (L && L.doute ? '<span class="doute-q" title="Lieu à confirmer">' + FINE + '?</span>' : '');
+/** Ce qu'on tape dans un champ de lieu : « Bach ? » cherche « Bach », et le lieu choisi sera à confirmer. */
+function lieuTape(v) {
+  const t = (v || '').trim(),
+    m = t.match(/^(.*?)[\s\u00a0\u202f]*\?+$/);
+  return m ? { q: m[1].trim(), doute: true } : { q: t, doute: false };
+}
+function lieuSur(e) {
   if (!e.lieu) return null;
   const tous = lieux(doc);
   const L = tous[e.lieu] || Object.values(tous).find(x => sansAccents(x.nom) === sansAccents(e.lieu));
@@ -11757,7 +11818,7 @@ function visible(e) {
 }
 
 /** Bloc date commun à la liste et à l'affiche : jour de la semaine, quantième (couleur du lieu), mois. */
-function blocDate(e, sansMois, papier) {
+function blocDate(e, sansMois, papier, publique) {
   if (!e.d1 || e.aDater) {
     /* à dater : « ? », le mois (« mai ») ou les mois de la fenêtre (« mars–avr. »), l'année dessous */
     const m = moisEntier(e);
@@ -11805,7 +11866,7 @@ function blocDate(e, sansMois, papier) {
     num = a.getDate() + '<span class="tiret">–</span>' + b.getDate();
     bas = mo(a);
   }
-  const L = lieuDe(e);
+  const L = publique ? lieuPublic(e) : lieuDe(e); /* 0.95 : affiche publique, lieu à confirmer : pas de couleur */
   /* à l'écran, une manifestation réservée à l'équipe prend la couleur « équipe » (celle de l'étiquette et des
      remarques) plutôt que celle de son lieu */
   const coul =
@@ -11829,8 +11890,9 @@ function blocDate(e, sansMois, papier) {
 function pastille(L) {
   if (!L) return '';
   return (
-    '<span class="pastille' + (L.libre ? ' libre' : '') + '" style="--c:' + L.hex + '" title="' + esc(L.nom) + '">' +
-    rich(L.court || L.cle || L.nom) +
+    '<span class="pastille' + (L.libre ? ' libre' : '') + (L.doute ? ' doute' : '') + '" style="--c:' + L.hex + '" title="' +
+    esc(L.nom + (L.doute ? ' (lieu à confirmer)' : '')) + '">' +
+    rich((L.court || L.cle || L.nom) + douteDe(L)) +
     '</span>'
   );
 }
@@ -12060,6 +12122,7 @@ function controles() {
     if (!estPublic(e)) continue;
     if (/\?/.test(e.titre + e.lieu + e.detail))
       out.push({ id: e.id, t: q + ' : point d’interrogation dans la version publique' });
+    if (e.lieu && e.lieuIncertain) out.push({ id: e.id, t: q + ' : lieu à confirmer (absent des affiches publiques)' });
     if (e.heureInconnue) out.push({ id: e.id, t: q + ' : horaire à préciser' });
     if (e.statut === 'à confirmer') out.push({ id: e.id, t: q + ' : à confirmer' });
   }
@@ -12142,7 +12205,8 @@ function changements(a, e) {
     L.push('horaire : ' + h(a) + ' → ' + h(e));
   }
   if ((a.titre || '') !== e.titre) L.push('titre : ' + citer(a.titre) + ' → ' + citer(e.titre));
-  if ((a.lieu || '') !== e.lieu) L.push('lieu : ' + (a.lieu || 'aucun') + ' → ' + (e.lieu || 'aucun'));
+  const lq = x => (x.lieu ? x.lieu + (x.lieuIncertain ? ' ?' : '') : 'aucun');
+  if (lq(a) !== lq(e)) L.push('lieu : ' + lq(a) + ' → ' + lq(e));
   if ((a.statut || '') !== e.statut) L.push('état : ' + (a.statut || 'confirmée') + ' → ' + (e.statut || 'confirmée'));
   const dif = x => (x.interne ? 'équipe seulement' : x.horsAffiche ? 'pas sur l’affiche' : 'public');
   if (dif(a) !== dif(e)) L.push('diffusion : ' + dif(a) + ' → ' + dif(e));
@@ -14709,7 +14773,7 @@ function blocsProg(e, quand, passe, flou) {
   if (E.length && !seul) sous(majuscule(E.join(', ')), true);
   for (const l of (e.soustitre || '').split('\n')) if (l.trim()) sous(pdfTexte(l.trim()));
   if (hLong) sous(pdfTexte(majuscule(h)), true);
-  if (L) sous(pdfTexte(L.nom), true);
+  if (L) sous(pdfTexte(L.nom + douteDe(L)), true); /* 0.95 : « Bach ? » (programme interne) */
   if (e.eleves) sous(pdfTexte('Élèves : ' + e.eleves), true);
   if (e.accomp) sous(pdfTexte('Accompagnement : ' + e.accomp), true);
   for (const l of (e.remarque || '').split('\n')) if (l.trim()) sous(pdfTexte('Remarque : ' + l.trim()), true);
@@ -15171,6 +15235,7 @@ function valeurRg(n, e) {
         (L ? L.hex : 'var(--pale)') +
         '"></i>' +
         rich(L ? L.nom : e.lieu) +
+        douteHtml(L) +
         (L && L.nom !== L.cle ? ' <small class="cle">' + rich(L.cle) + '</small>' : '')
       );
     }
@@ -15237,10 +15302,10 @@ function afficheHtml(e, manque) {
   const lieu = e.lieu
     ? zone(
         'lieu',
-        'fa-lieu',
-        '<i class="pt-lieu" style="--c:' + (L ? L.hex : 'var(--pale)') + '"></i><b>' + rich(L ? L.cle || L.nom : e.lieu) + '</b>' +
+        'fa-lieu' + (e.lieuIncertain ? ' doute' : ''),
+        '<i class="pt-lieu" style="--c:' + (L ? L.hex : 'var(--pale)') + '"></i><b>' + rich(L ? L.cle || L.nom : e.lieu) + douteHtml(L) + '</b>' +
           (L && L.nom !== L.cle ? ' <small>' + rich(L.nom) + '</small>' : ''),
-        'Changer le lieu'
+        e.lieuIncertain ? 'Lieu à confirmer : changer ou confirmer' : 'Changer le lieu'
       )
     : manque.has('lieu')
       ? fantome('lieu', 'Lieu')
@@ -15495,9 +15560,12 @@ function fermerRangees(o = {}) {
 const lieuListe = { L: [], i: 0, fleche: false };
 function afficherLieuListe() {
   const e = evSel(),
-    q = $('#fLieuLibre').value.trim(),
+    q = lieuTape($('#fLieuLibre').value).q,
     box = $('#fLieuListe');
   if (!e) return;
+  /* 0.95 : « ? À confirmer » dès qu'il y a un lieu */
+  $('#fLieuDoute').hidden = !e.lieu;
+  $('#fLieuDoute').setAttribute('aria-pressed', String(!!(e.lieu && e.lieuIncertain)));
   /* le lieu de la date ouverte ne compte pas dans « déjà tapés » ; tous les mots tapés, sans accents ni majuscules */
   const mots = plat(q).split(/\s+/).filter(Boolean),
     tous = lieuxConnus(e.id).filter(l => mots.every(m => plat(l.cle + ' ' + l.nom).includes(m)));
@@ -15559,9 +15627,18 @@ function choisirLieu(k, clavier) {
     return ouvrirLieux();
   }
   const v = x.sorte === 'lieu' ? x.l.cle || x.l.nom : x.sorte === 'nouveau' ? nomSur(x.q) : '';
+  /* 0.95 : « Bach ? » tapé : le lieu choisi est à confirmer ; un lieu choisi sans « ? » est sûr */
+  const doute = !!v && lieuTape($('#fLieuLibre').value).doute;
   editSnap = null;
-  modifier('lieu', v);
-  editSnap = null;
+  if (e.lieu !== v || !!e.lieuIncertain !== doute) {
+    snapshot();
+    Object.assign(e, { lieu: v, lieuIncertain: doute });
+    changed();
+    afficherListe();
+    afficherControles();
+    afficherLibs(e);
+    peindreFiche(e);
+  }
   fermerRg('lieu', { retour: clavier && !ficheTel() });
   if (x.sorte === 'nouveau') toast('Lieu écrit tel quel : ' + typo(v), 'Lieux…', ouvrirLieux);
 }
@@ -15703,6 +15780,20 @@ function initFiche() {
       ev.stopPropagation();
       if ($('#fLieuListe [aria-selected]')) choisirLieu(lieuListe.i, true);
     }
+  });
+  /* 0.95 : lieu à confirmer, d'un toucher (la bulle reste ouverte : on peut encore changer de lieu) */
+  $('#fLieuDoute').addEventListener('mousedown', ev => ev.preventDefault());
+  $('#fLieuDoute').addEventListener('click', () => {
+    const e = evSel();
+    if (!e || !e.lieu) return;
+    snapshot();
+    editSnap = null;
+    e.lieuIncertain = !e.lieuIncertain;
+    changed();
+    afficherListe();
+    afficherControles();
+    peindreFiche(e);
+    afficherLieuListe();
   });
   $('#fLieuListe').addEventListener('mousedown', ev => ev.preventDefault());
   $('#fLieuListe').addEventListener('click', ev => {
@@ -15992,6 +16083,7 @@ const crVide = () => ({
   heureInconnue: false,
   statut: '',
   lieu: '',
+  lieuIncertain: false,
   interne: false,
   horsAffiche: false,
   eleves: '',
@@ -16515,16 +16607,21 @@ function crPeindreOu() {
      collée garde la liste, pour être confirmé) */
   const replie = !!cr.r.lieu && !cr.lieuOuvert && !cr.devine.has('lieu') && !$('#crLieu').value.trim();
   $('#creer').classList.toggle('lieu-replie', replie);
+  /* 0.95 : « ? À confirmer » dès qu'un lieu est choisi */
+  if (!cr.r.lieu) cr.r.lieuIncertain = false;
+  $('#crLieuDoute').hidden = !cr.r.lieu;
+  $('#crLieuDoute').setAttribute('aria-pressed', String(!!cr.r.lieuIncertain));
   if (replie) {
-    const L = lieuDe({ lieu: cr.r.lieu });
+    const L = lieuDe({ lieu: cr.r.lieu, lieuIncertain: cr.r.lieuIncertain });
     $('#crLieuChoisi').innerHTML =
       '<i class="pt-lieu" style="--c:' + (L && L.hex ? L.hex : 'var(--pale)') + '"></i><span class="fl-nom">' +
       (L && L.cle && L.nom !== L.cle ? '<b>' + rich(L.cle) + '</b> ' + rich(L.nom) : rich(L ? L.nom || cr.r.lieu : cr.r.lieu)) +
+      douteHtml(L) +
       '</span><span class="cr-changer">changer</span>';
     return;
   }
   const r = cr.r,
-    q = $('#crLieu').value.trim(),
+    q = lieuTape($('#crLieu').value).q,
     box = $('#crLieux'),
     ty = typeDe(crEv()).cle;
   /* sans rien taper : les lieux habituels du type d'abord (concert : CCED ; audition : salles du conservatoire) */
@@ -16585,6 +16682,7 @@ function crChoisirLieu(k) {
   const x = cr.L[k];
   if (!x) return;
   cr.r.lieu = x.sorte === 'lieu' ? x.l.cle || x.l.nom : nomSur(x.q);
+  cr.r.lieuIncertain = lieuTape($('#crLieu').value).doute; /* 0.95 : « Bach ? » tapé */
   cr.devine.delete('lieu');
   cr.lieuOuvert = false;
   $('#crLieu').value = '';
@@ -16932,8 +17030,13 @@ function initCreer() {
     crPeindreOu();
     if (!crTel()) $('#crLieu').focus();
   };
+  $('#crLieuDoute').onclick = () => {
+    cr.r.lieuIncertain = !cr.r.lieuIncertain;
+    crPeindreOu();
+  };
   $('#crSansLieu').onclick = () => {
     cr.r.lieu = '';
+    cr.r.lieuIncertain = false;
     cr.devine.delete('lieu');
     crPeindreOu();
     $('#crLieu').focus();
@@ -17143,7 +17246,7 @@ function peindreAc() {
     rich((e.titre || '').replace(/\s*\|\s*/g, ' ')) +
     '</div><div class="ac-m">' +
     (h ? esc(typo(h)) : '') +
-    (e.lieu ? ' <i class="pt-lieu" style="--c:' + (Lx ? Lx.hex : 'var(--pale)') + '"></i>' + rich(Lx ? Lx.cle || Lx.nom : e.lieu) : '') +
+    (e.lieu ? ' <i class="pt-lieu" style="--c:' + (Lx ? Lx.hex : 'var(--pale)') + '"></i>' + rich(Lx ? Lx.cle || Lx.nom : e.lieu) + douteHtml(Lx) : '') +
     '</div></div><span class="ac-fl" aria-hidden="true">›</span></div>' +
     (deja.length ? '<p class="ac-deja">' + deja.map(d => '✓ ' + d).join(' · ') + '</p>' : '') +
     qs;
@@ -17219,11 +17322,12 @@ function peindreLieuxAc() {
       '<button type="button" class="ac-lieu-choisi" data-changer="1" title="Changer de lieu"><i class="pt-lieu" style="--c:' +
       (Lx && Lx.hex ? Lx.hex : 'var(--pale)') + '"></i><span class="fl-nom">' +
       (Lx && Lx.cle && Lx.nom !== Lx.cle ? '<b>' + rich(Lx.cle) + '</b> ' + rich(Lx.nom) : rich(Lx ? Lx.nom || e.lieu : e.lieu)) +
+      douteHtml(Lx) +
       '</span><span class="cr-changer">changer</span></button>';
     ac.lieux = [];
     return;
   }
-  const q = champ.value.trim(),
+  const q = lieuTape(champ.value).q /* 0.95 : « Bach ? » cherche « Bach » */,
     ty = typeDe(e).cle,
     nType = new Map();
   for (const x of doc.evts) if (x.lieu && typeDe(x).cle === ty) nType.set(x.lieu, (nType.get(x.lieu) || 0) + 1);
@@ -17305,8 +17409,10 @@ function appliquerAc(f) {
     ecrire(e, { heures: h.heures, horaire: h.horaire, heureInconnue: false });
   } else if (q === 'lieu') {
     if (!v) return true;
-    const L = lieuxConnus(e.id).find(l => plat(l.cle) === plat(v) || plat(l.nom) === plat(v));
-    ecrire(e, { lieu: L ? L.cle || L.nom : nomSur(v) });
+    const { q: n, doute } = lieuTape(v);
+    if (!n) return true;
+    const L = lieuxConnus(e.id).find(l => plat(l.cle) === plat(n) || plat(l.nom) === plat(n));
+    ecrire(e, { lieu: L ? L.cle || L.nom : nomSur(n), lieuIncertain: doute });
     f.value = '';
     ac.lieuOuvert = false;
     peindreLieuxAc();
@@ -17456,7 +17562,7 @@ function initCompleter() {
         champ = $('#acCorps [data-q="lieu"]');
       if (!e) return;
       const l = b.dataset.nouveau ? null : ac.lieux[+b.dataset.k];
-      champ.value = l ? l.cle || l.nom : champ.value;
+      if (l) champ.value = (l.cle || l.nom) + (lieuTape(champ.value).doute ? ' ?' : '');
       appliquerAc(champ);
       return;
     }
@@ -17483,7 +17589,7 @@ function initCompleter() {
     ev.preventDefault();
     if (TACTILE) return f.blur(); /* au téléphone, Entrée range le clavier */
     /* lieu : Entrée choisit le premier de la liste filtrée ; sinon, ce qui est tapé devient un nouveau lieu */
-    if (f.dataset.q === 'lieu' && f.value.trim() && ac.lieux && ac.lieux.length) f.value = ac.lieux[0].cle || ac.lieux[0].nom;
+    if (f.dataset.q === 'lieu' && f.value.trim() && ac.lieux && ac.lieux.length) f.value = (ac.lieux[0].cle || ac.lieux[0].nom) + (lieuTape(f.value).doute ? ' ?' : '');
     if (!appliquerAc(f)) return;
     const champs = $$('#acCorps .ac-c'),
       k = champs.indexOf(f);
@@ -17913,7 +18019,7 @@ function pratiqueAffiche(e) {
     .join(' · ');
 }
 function ligneA3(e) {
-  const L = lieuDe(e),
+  const L = lieuPublic(e) /* 0.95 : l'affiche A3 est publique : un lieu à confirmer ne s'y écrit pas */,
     a = jour(e.d1),
     n = ecartJours(e.d1, e.d2);
   const num = n === 0 ? quantieme(a).replace('1er', '1<sup>er</sup>') : a.getDate() + '–' + jour(e.d2).getDate();
@@ -18020,9 +18126,9 @@ function nomVacances(fin) {
           : 'vacances';
 }
 /** Légende des couleurs : une entrée par bâtiment (les salles du conservatoire n'en font qu'une), nom avant la virgule. */
-function legende(evts) {
+function legende(evts, interne) {
   const parCouleur = new Map();
-  const Ls = evts.map(lieuDe).filter(Boolean);
+  const Ls = evts.map(interne ? lieuDe : lieuPublic).filter(Boolean);
   for (const l of Object.values(lieux(doc))) {
     /* un lieu d'une famille (0.79) : la légende dit la famille (« École ») */
     const Lx = lieuDe({ lieu: l.cle });
@@ -18143,9 +18249,10 @@ function placerVacances(pg, deborde) {
 }
 
 function ligneAffiche(e, interne) {
-  const L = lieuDe(e);
+  /* 0.95 : un lieu à confirmer : « Bach ? » sur la version équipe, rien sur l'affiche publique */
+  const L = interne ? lieuDe(e) : lieuPublic(e);
   let h =
-    '<li class="pg-ev' + (e.statut === 'annulé' ? ' annule' : '') + '">' + blocDate(e, true, true) + '<div class="pg-corps">';
+    '<li class="pg-ev' + (e.statut === 'annulé' ? ' annule' : '') + '">' + blocDate(e, true, true, !interne) + '<div class="pg-corps">';
   const tags = [];
   if (interne && e.statut)
     tags.push(
@@ -18173,7 +18280,7 @@ function ligneAffiche(e, interne) {
       '</div>';
   /* le lieu toujours au même endroit : colonne de droite, filet de sa couleur, nom court (la légende donne les
      bâtiments) — choix du 18/10/2026 */
-  h += '</div><div class="pg-lieu"' + (L ? ' style="--c:' + vif(L) + '">' + rich(nomCourt(L)) : '>') + '</div>';
+  h += '</div><div class="pg-lieu"' + (L ? ' style="--c:' + vif(L) + '">' + rich(nomCourt(L) + douteDe(L)) : '>') + '</div>';
   return h + '</li>';
 }
 
@@ -18205,7 +18312,7 @@ function pageAffiche(p, interne) {
   }
   h += evts.length ? '<ol class="pg-liste">' + liste + '</ol>' : '<p class="pg-rien">Programme à venir.</p>';
   h += '<footer class="pg-pied">';
-  h += legende(evts);
+  h += legende(evts, interne);
   if (adr) h += '<div class="pg-adresse">' + rich(adr) + '</div>';
   return h + '</footer></article>';
 }
@@ -18457,6 +18564,8 @@ function htmlMail(p, avenir) {
         ? ligne('Horaire à préciser', 15, GRIS)
         : '';
   const lieu = e => {
+    /* 0.95 : un lieu à confirmer ne s'annonce pas aux familles : « Lieu à préciser », comme l'horaire */
+    if (e.lieu && e.lieuIncertain) return ligne('Lieu à préciser', 15, GRIS);
     const L = lieuDe(e);
     return L ? ligne(esc(typo(L.nom)), 15, vif(L), 'font-weight:bold;') : '';
   };
@@ -18509,8 +18618,9 @@ function texteMail(p, avenir) {
     const r = [majuscule(net(libDate(e)))];
     if (libHoraire(e)) r.push(majuscule(net(libHoraire(e))));
     else if (e.heureInconnue) r.push('Horaire à préciser');
-    const L = lieuDe(e);
+    const L = lieuPublic(e);
     if (L) r.push(net(L.nom));
+    else if (e.lieu) r.push('Lieu à préciser'); /* 0.95 : lieu à confirmer */
     return r;
   };
   let mois = '';
@@ -18642,7 +18752,7 @@ function blocEquipe(e, complet) {
   else if (e.horsAffiche && complet) titre += ' (pas sur l’affiche)';
   const lignes = [titre];
   for (const l of (e.soustitre || '').split('\n')) if (l.trim()) lignes.push(l.trim());
-  if (L) lignes.push('Lieu : ' + L.nom);
+  if (L) lignes.push('Lieu : ' + typo(L.nom + douteDe(L)));
   /* descriptif, élèves concernés et infos pratiques : mail public et « Complet » seulement (François, 18/10/2026) */
   if (complet) {
     for (const l of (e.detail || '').split('\n')) if (l.trim()) lignes.push(l.trim().replace(/^[-•]\s+/, '• '));
@@ -18871,6 +18981,17 @@ function initMail() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête (montrées une fois après une mise
    à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-01 17:50',
+    v: '0.95.29',
+    t: 'Lieu à confirmer',
+    items: [
+      'Un lieu peut être « à confirmer » : dans la fiche, touche le lieu puis « ? À confirmer » ; à la création, le même bouton sous le lieu choisi. Tu peux aussi taper le lieu suivi d’un point d’interrogation (« Bach ? »), partout où l’on choisit un lieu, « À compléter » compris.',
+      'Il garde sa couleur et s’écrit « Bach ? » partout chez toi et dans l’équipe : liste, fiche, version équipe de l’affiche, mails « Équipe » et « Complet », programme partagé ; la pastille est en pointillé.',
+      'Pour le public, rien de faux : pas de lieu sur les affiches publiques, « Lieu à préciser » dans le mail aux familles, comme pour l’horaire. « Points à vérifier » le rappelle.',
+      'Retouche « ? À confirmer » (ou choisis le lieu sans « ? ») pour le confirmer.'
+    ]
+  },
   {
     d: '2026-11-25 14:20',
     v: '0.94.28',
@@ -19758,7 +19879,7 @@ function pagePdf(m) {
       cellules: [
         datePdf(e),
         numeroTexte(typo(e.titre.replace(/\*/g, ''))) + (e.statut === 'à confirmer' ? ' (à confirmer)' : ''),
-        numeroTexte(typo(L || e.lieu || '')),
+        numeroTexte(typo(e.lieu && e.lieuIncertain ? 'à préciser' : L || e.lieu || '')) /* 0.95 : page publique */,
         numeroTexte(typo(heuresPdf(e)))
       ],
       largeurs: [1.4, 4.0, 3.4, 2.0],
