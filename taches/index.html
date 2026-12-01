@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261201194607">
+<meta name="officious-page" content="20261201195652">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -42,7 +42,10 @@
   window.__sSha256 = sha256;
   if (location.protocol !== 'file:' || navigator.webdriver) return;
   var m = /(?:^#|&)k-([A-Za-z0-9]+)/.exec(location.hash);
-  if (m && sha256(m[1]) === CLE_FACADE) return;
+  if (m && sha256(m[1]) === CLE_FACADE) {
+    window.__sCle = m[1]; /* 1.23 : notée dans le fichier (réglage « référence »), pour le bas de la façade */
+    return;
+  }
   window.__sFacade = true;
   document.documentElement.style.visibility = 'hidden';
 })();
@@ -9346,6 +9349,7 @@ async function chargerPc() {
   if (A.apresChargement) A.apresChargement();
   backup();
   etat();
+  noterReference();
 }
 /** Redemande la permission à Edge (doit venir d'un geste : clic, touche). Une seule demande à la fois : le premier
     geste, la ligne d'état et le bouton « Reprendre » du bandeau peuvent arriver ensemble. */
@@ -10185,7 +10189,9 @@ async function deposerUne(url, html, titre, creer = true, facade = null) {
     ancienne = lireFacade(cur);
   if (la > moi) return false; /* le dossier a déjà plus récent */
   /* 1.22 : façade de cet outil (facade) refaite une fois par version ; celle d'un autre outil, gardée telle quelle */
-  if (la === moi && (!facade || !ancienne || ancienne.tampon === moi)) return true;
+  /* 1.23 : sauf, une fois, pour y mettre la référence qui n'y était pas encore (notée au PC après le dépôt) */
+  const sansRef = !!facade && !!ancienne && !!reference() && !ancienne.html.includes(reference());
+  if (la === moi && (!facade || !ancienne || (ancienne.tampon === moi && !sansRef))) return true;
   html = poserFacade(html, facade ? { tampon: moi, html: facade } : ancienne);
   await occupe('Copie de ' + titre + ' pour le PC…', () =>
     cur == null
@@ -10202,7 +10208,7 @@ async function deposerPage() {
     url = voisin(nomPage()); /* 1.19 : « … (version web).html » quand le fichier de travail est en PDF */
   if (!moi || !url) return false;
   noterPage(url);
-  if (mem.get('page-deposee') === moi && reglage('version') >= moi) return true;
+  if (mem.get('page-deposee') === moi && reglage('version') >= moi && (mem.get('page-ref') || '') === reference()) return true;
   const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) return false;
   const html = await r.text();
@@ -10211,6 +10217,7 @@ async function deposerPage() {
   if (d === false) return false;
   if (d === 'deposee') journal('page déposée', { tampon: moi });
   mem.set('page-deposee', moi);
+  mem.set('page-ref', reference());
   if (reglage('version') < moi) {
     fixeReglage('version', moi);
     modifie();
@@ -12270,11 +12277,29 @@ function facadeHtml(doc) {
   return h;
 }
 
+/* 1.23 (demande de François du 01/12/2026) : la clé, en bas de la façade, seule, sans rien qui dise ce qu'elle est
+   (« si je la perds, je sais où la retrouver »). La page publiée n'en a que l'empreinte ; c'est donc la page du PC,
+   ouverte avec la clé (window.__sCle, posée par facade-tete.js), qui la note une fois dans le fichier de données
+   (réglage « référence »), d'où le téléphone la reprend en faisant la façade. */
+const RX_REF = /^[A-Za-z0-9]{8,64}$/;
+function reference() {
+  const r = reglage('référence');
+  return RX_REF.test(r) ? r : '';
+}
+function noterReference() {
+  const k = typeof window.__sCle === 'string' ? window.__sCle : '';
+  if (!RX_REF.test(k) || !A || !C.ouvert || reglage('référence') === k) return;
+  fixeReglage('référence', k);
+  journal('référence notée');
+  modifie();
+}
+
 /** La façade de cet outil, d'après les données du moment (comme la page du PDF) ; '' si l'outil n'a pas de données. */
 function facadeDuJour() {
   try {
     if (!A || !A.etat || !A.serialize) return '';
-    return facadeHtml(docPour(A.serialize(A.etat())));
+    const r = reference();
+    return facadeHtml(docPour(A.serialize(A.etat()))) + (r ? '<p class="s-ref">' + r + '</p>' : '');
   } catch (e) {
     journal('façade', { erreur: String(e.message || e).slice(0, 60) });
     return '';
@@ -12297,7 +12322,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.22.0',
+  version: '1.23.0',
   demarrer,
   /* fichier */
   modifie,
@@ -22108,6 +22133,13 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-01 21:30',
+    type: 'web',
+    v: '3.25.26',
+    t: 'Page sobre du PC',
+    items: ['Au PC, la page sobre (sans la clé) : une petite retouche. Elle est refaite une fois, puis seulement à la prochaine version.']
+  },
+  {
     d: '2026-12-01 20:45',
     type: 'web',
     v: '3.24.25',
@@ -28613,7 +28645,8 @@ demarrerTaches();
     '#s-facade-page .s-l>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px;box-sizing:border-box}' +
     '#s-facade-page .s-l>span:last-child{padding-right:0}' +
     '#s-facade-page .s-gras{font-weight:bold}' +
-    '#s-facade-page .s-g{color:#6b6b6b}';
+    '#s-facade-page .s-g{color:#6b6b6b}' +
+    '#s-facade-page .s-ref{margin-top:36px;color:#a0a0a0;font:11px Consolas,"Courier New",monospace}';
   if (t && t.content && t.content.childNodes.length) f.append(t.content.cloneNode(true));
   var titre = (f.querySelector('h1') || {}).textContent;
   if (!titre) {
