@@ -23,16 +23,18 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * Synchro du matin (07/11/2026, décision 4 du 31/10). Lancé par Reveil vers 8 h 55, ce service de premier plan (type
+ * Synchro du matin (07/11/2026, décision 4 du 31/10). Lancé par Reveil (entre 9 h et 9 h 30 depuis le 01/12/2026), ce service de premier plan (type
  * dataSync) ouvre la page publiée de chaque outil affiché, l'un après l'autre, dans une vue invisible (WebView sans
  * activité, même processus et même profil que la vue normale : même stockage local, mêmes cookies) avec le même pont
  * (Pont.java, méthode mode = "synchro"). La page attend elle-même 9 h, synchronise, puis rend la main par synchroFinie
- * (son bilan) ; la vue est alors détruite et l'outil suivant chargé.
+ * (son bilan) ; la vue est alors détruite et l'outil suivant chargé, après une pause tirée au hasard (1 à 5 minutes,
+ * 01/12/2026) : les fichiers des outils ne changent pas à la même minute.
  * Délai de garde par outil : 3 minutes à partir du plus tard de « page chargée » et « 9 h ce jour-là ».
  * Un outil à l'écran à ce moment-là est laissé à lui-même (il fait déjà ce travail, voir LISEZMOI.md).
  * À la fin : une notification « Synchro du matin » (une ligne par outil), et le bilan gardé pour la méthode synchroMatin.
@@ -137,9 +139,22 @@ public class SynchroMatin extends Service {
         web.loadUrl(p.depart());
     }
 
+    private static final SecureRandom HASARD = new SecureRandom();
+
+    /** Outil fini : vue détruite ; l'outil suivant après une pause de 1 à 5 minutes (à la seconde), le bilan tout de
+     *  suite s'il n'y en a plus. */
+    private void apresOutil() {
+        detruireVue();
+        int k = rang + 1;
+        while (k < Outils.NOMS.length && !Outils.visible(this, k)) k++;
+        if (k >= Outils.NOMS.length) { suivant(); return; }
+        afficherEnCours("En cours…");
+        h.postDelayed(this::suivant, MINUTE + 1000L * HASARD.nextInt(4 * 60));
+    }
+
     private void armerGarde(Pont p, int k, long delai) {
         if (garde != null) h.removeCallbacks(garde);
-        garde = () -> { if (p == pont) { bilans.put(delai(k)); suivant(); } };
+        garde = () -> { if (p == pont) { bilans.put(delai(k)); apresOutil(); } };
         h.postDelayed(garde, delai);
     }
 
@@ -154,7 +169,7 @@ public class SynchroMatin extends Service {
             if (!b.has("titre")) b.put("titre", Outils.TITRES[rang]);
         } catch (Exception ignored) { }
         bilans.put(b);
-        suivant();
+        apresOutil();
     }
 
     private static JSONObject simple(int k, String raison, String resume) {
