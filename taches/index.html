@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261201195652">
+<meta name="officious-page" content="20261201212808">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -22133,6 +22133,13 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-01 22:10',
+    type: 'web',
+    v: '3.26.27',
+    t: 'Nouveau nom de la page du PC',
+    items: ['Une fois le fichier passé au PDF, la page du PC s’appelle « Suivi tâches et régie.html » : le téléphone la dépose sous ce nom. L’ancienne « … (version web).html » ne sera plus mise à jour : supprime-la et corrige ton favori.']
+  },
+  {
     d: '2026-12-01 21:30',
     type: 'web',
     v: '3.25.26',
@@ -23726,7 +23733,7 @@ async function archiveOld(force) {
   );
   return moved;
 }
-/* ---------- la page pour le PC, dans le dossier du fichier (taches.html, puis « … (version web).html ») ----------
+/* ---------- la page pour le PC, dans le dossier du fichier (taches.html, puis « Suivi tâches et régie.html ») ----------
    Le PC n'a pas à aller chercher le programme sur internet (choix de François) : le Compagnon, qui reçoit chaque
    nouvelle version, en dépose une copie à côté du fichier de travail, et OneDrive l'amène au PC.
    « - version web : N » dans taches.md dit au PC quelle version l'attend dans le dossier (bandeau « recharge la page »). */
@@ -28206,7 +28213,7 @@ function menuEnregistrer(btn, texte, links, at) {
      dates sont dans « Échéances des 15 prochains jours », avec toutes les tâches datées ;
    - « 15 prochains jours » = d'aujourd'hui à J+14 compris, échéances dépassées exclues. */
 const FICHIER_PDF = 'Suivi tâches et régie.pdf';
-const PAGE_PDF = 'Suivi tâches et régie (version web).html';
+const PAGE_PDF = 'Suivi tâches et régie.html'; /* 3.26 : nom choisi par François (sans « (version web) ») */
 const PDF_JOURS = 15;
 const PDF_HORS = 'Hors rubrique';
 
