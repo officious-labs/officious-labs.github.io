@@ -1,8 +1,52 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261125142856">
+<meta name="officious-page" content="20261201194607">
 <meta name="officious-appli" content="taches">
+<script>
+/* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
+   Ouverte depuis le disque (file://) sans la clé dans l'adresse (« …html#k-CLE », favori d'Edge de François), la page
+   ne lance pas l'outil : elle montre la façade (la page du PDF au jour du dépôt, rangée par le téléphone dans
+   le modèle « s-facade » de la fin de page). Ailleurs (Compagnon, site publié) et avec la clé : l'outil, comme avant.
+   La clé n'est pas dans la page : seulement son empreinte SHA-256 (CLE_FACADE). Les navigateurs pilotés par les tests
+   (navigator.webdriver) passent comme avec la clé ; tests/test_facade.py retire ce passe-droit.
+   Le code de l'outil est dans <script type="text/plain" id="s-code">, lancé (ou non) par outils/facade-fin.js. */
+(function () {
+  var CLE_FACADE = 'fddb78f675541b1f871e93696a4173f61677a774071ea0e2f9f806d204e948ae';
+  function sha256(s) {
+    var K = [], H = [], i, j;
+    function premier(n) { for (var d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }
+    function frac(x) { return ((x - Math.floor(x)) * 4294967296) | 0; }
+    for (i = 2, j = 0; j < 64; i++) if (premier(i)) { if (j < 8) H[j] = frac(Math.pow(i, 1 / 2)); K[j++] = frac(Math.pow(i, 1 / 3)); }
+    var o = unescape(encodeURIComponent(s)), l = o.length, w = [];
+    for (i = 0; i < l; i++) w[i >> 2] |= o.charCodeAt(i) << (24 - (i % 4) * 8);
+    w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+    w[(((l + 8) >> 6) << 4) + 15] = l * 8;
+    function r(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (i = 0; i < w.length; i += 16) {
+      var W = [], a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        if (j < 16) W[j] = w[i + j] | 0;
+        else W[j] = (r(W[j - 2], 17) ^ r(W[j - 2], 19) ^ (W[j - 2] >>> 10)) + W[j - 7] + (r(W[j - 15], 7) ^ r(W[j - 15], 18) ^ (W[j - 15] >>> 3)) + W[j - 16] | 0;
+        var t1 = h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + W[j] | 0,
+          t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c)) | 0;
+        h = g; g = f; f = e; e = d + t1 | 0; d = c; c = b; b = a; a = t1 + t2 | 0;
+      }
+      H[0] = H[0] + a | 0; H[1] = H[1] + b | 0; H[2] = H[2] + c | 0; H[3] = H[3] + d | 0;
+      H[4] = H[4] + e | 0; H[5] = H[5] + f | 0; H[6] = H[6] + g | 0; H[7] = H[7] + h | 0;
+    }
+    var x = '';
+    for (i = 0; i < 8; i++) x += ('00000000' + (H[i] >>> 0).toString(16)).slice(-8);
+    return x;
+  }
+  window.__sSha256 = sha256;
+  if (location.protocol !== 'file:' || navigator.webdriver) return;
+  var m = /(?:^#|&)k-([A-Za-z0-9]+)/.exec(location.hash);
+  if (m && sha256(m[1]) === CLE_FACADE) return;
+  window.__sFacade = true;
+  document.documentElement.style.visibility = 'hidden';
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tâches</title>
@@ -7705,7 +7749,7 @@ sup {
 <button class="fab" id="fab" title="Nouvelle note ou nouvelle tâche (Alt+N, Alt+T)" aria-label="Nouveau"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="toast"></div>
 
-<script>
+<script type="text/plain" id="s-code">
 const socle = (() => {
 'use strict';
 /* socle/js/10-base.js : état commun du socle et petits outils.
@@ -10119,10 +10163,13 @@ async function verifierPage(force) {
 }
 
 /** Écrit une page dans un dossier OneDrive si celle qui s'y trouve est plus ancienne (jamais de retour en arrière).
-    Renvoie 'deposee', true (déjà à jour), false (le dossier a plus récent) ou 'absente' (creer faux et pas de page :
+    facade (1.22, 28-facade.js) : la façade de cet outil, rangée dans la page avec son tampon ; sans elle (page d'un
+   autre outil), la façade de la page du dossier est gardée. Même tampon : rien n'est réécrit, sauf pour poser la
+   façade de cet outil si celle du dossier date d'une autre version (page déposée par un autre outil).
+   Renvoie 'deposee', true (déjà à jour), false (le dossier a plus récent) ou 'absente' (creer faux et pas de page :
     rien n'est créé). 1.19 : la page d'un autre outil n'est jamais créée, seulement remplacée ; sinon une adresse
     ancienne (dossier « Tâches » renommé en « Suivi ») recréerait l'ancien dossier, que OneDrive crée avec le fichier. */
-async function deposerUne(url, html, titre, creer = true) {
+async function deposerUne(url, html, titre, creer = true, facade = null) {
   const moi = tamponDe(html);
   let cur = null,
     etag = '';
@@ -10134,9 +10181,12 @@ async function deposerUne(url, html, titre, creer = true) {
     if (!/^introuvable:/.test(e.message)) throw e;
   }
   if (cur == null && !creer) return 'absente';
-  const la = tamponDe(cur);
+  const la = tamponDe(cur),
+    ancienne = lireFacade(cur);
   if (la > moi) return false; /* le dossier a déjà plus récent */
-  if (la === moi) return true;
+  /* 1.22 : façade de cet outil (facade) refaite une fois par version ; celle d'un autre outil, gardée telle quelle */
+  if (la === moi && (!facade || !ancienne || ancienne.tampon === moi)) return true;
+  html = poserFacade(html, facade ? { tampon: moi, html: facade } : ancienne);
   await occupe('Copie de ' + titre + ' pour le PC…', () =>
     cur == null
       ? spCall('spCreate', JSON.stringify({ url, text: html }))
@@ -10157,7 +10207,7 @@ async function deposerPage() {
   if (!r.ok) return false;
   const html = await r.text();
   if (tamponDe(html) !== moi) return false; /* la page en ligne a déjà changé : on recharge d'abord */
-  const d = await deposerUne(url, html, A.titre);
+  const d = await deposerUne(url, html, A.titre, true, facadeDuJour());
   if (d === false) return false;
   if (d === 'deposee') journal('page déposée', { tampon: moi });
   mem.set('page-deposee', moi);
@@ -10990,7 +11040,7 @@ function fermerCouche() {
 /* socle/js/24-matin.js : synchro du matin par le Compagnon, « synchroniser et rendre la main » (socle 1.17, décision 4
    du 31/10/2026).
 
-   Les jours ouvrés vers 8 h 55, le Compagnon ouvre chaque outil (sa page publiée habituelle) dans une vue invisible,
+   Les jours ouvrés, à une heure tirée au hasard entre 9 h et 9 h 30 (Compagnon, 01/12/2026 ; avant : 8 h 55), le Compagnon ouvre chaque outil (sa page publiée habituelle) dans une vue invisible,
    avec le même pont que d'habitude mais sans activité : ni sélecteur de fichier, ni fenêtre. Le pont répond à la
    méthode « mode » par "synchro" (dans la vue normale : "" ; un Compagnon ancien ne la connaît pas : mode normal).
 
@@ -11000,7 +11050,7 @@ function fermerCouche() {
       raison (si ok vaut false, ou s'il n'y avait rien à faire), debut, fin (ISO), resume (une ligne en français)} ;
    - le Compagnon referme la vue dès qu'il reçoit synchroFinie, ou au plus tard 3 minutes après le plus tardif de ces
      deux instants : la page chargée, 9 h 00 ce jour-là. La page attend en effet l'ouverture des heures de travail
-     quand elle est dans moins de 15 minutes (réveil à 8 h 55) ; elle vise une synchro finie en moins de 3 minutes
+     quand elle est dans moins de 15 minutes (réveil à 8 h 55 d'un Compagnon d'avant le 01/12/2026) ; elle vise une synchro finie en moins de 3 minutes
      après 9 h, et rend de toute façon son bilan au bout de 2 min 45 de travail (« trop longue »).
 
    Ce que fait la page, par les chemins habituels du téléphone (rien de parallèle) :
@@ -12148,10 +12198,106 @@ function creerBandeauCopies(tete) {
     etat();
   };
 }
+/* socle/js/28-facade.js (1.22, décision de François du 01/12/2026) : la façade de la page du PC.
+   Ouverte sans la clé (outils/facade-tete.js), la page déposée dans le OneDrive montre une page statique, la même que
+   celle du PDF (A.pdf, docPour) au jour du dépôt : titre, date, chiffres, sections. Le téléphone la range dans
+   le modèle (template) « s-facade » de la fin de page, avec le tampon de la page, quand il la dépose (deposerPage,
+   19-versions.js) ; elle n'est refaite qu'à la mise à jour de l'outil (un fichier daté qui ne bouge pas attire moins l'œil qu'un fichier qui se
+   remet à jour). La page d'un autre outil, déposée en même temps, garde la façade qui était dans le dossier. */
+
+/* le dernier de la page : celui que construire.py pose après le code de l'outil */
+const RX_FACADE = /<template id="s-facade"(?: data-tampon="(\d*)")?>([\s\S]*?)<\/template>/g;
+function derniereFacade(page) {
+  let m,
+    der = null;
+  RX_FACADE.lastIndex = 0;
+  while ((m = RX_FACADE.exec(page || ''))) der = m;
+  return der;
+}
+
+function echHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Description de page (celle du PDF, voir 25-pdf.js) → HTML de la façade (sans style : facade-fin.js le pose). */
+function facadeHtml(doc) {
+  doc = doc || {};
+  const date = doc.date instanceof Date ? doc.date : maintenant(),
+    col = Math.round(100 * Math.min(0.9, Math.max(0.1, +doc.colonneChiffres || 0.5))),
+    retrait = b => (+b.retrait > 0 ? ' style="padding-left:' + 18 * +b.retrait + 'px"' : ''),
+    gris = b => (b.gris ? ' s-g' : '');
+  let h = '<h1>' + echHtml(doc.titre || 'Document') + '</h1><p class="s-date">' + echHtml(dateFrPdf(date)).replace(/^1er/, '1<sup>er</sup>') + '</p>';
+  for (const b of Array.isArray(doc.blocs) ? doc.blocs : []) {
+    if (!b || typeof b !== 'object') continue;
+    switch (b.sorte) {
+      case 'section':
+        h += '<h2' + retrait(b) + '>' + echHtml(b.texte) + '</h2>';
+        break;
+      case 'mois':
+        h += '<h3' + retrait(b) + '>' + echHtml(b.texte) + '</h3>';
+        break;
+      case 'chiffre':
+        h +=
+          '<div class="s-c' + gris(b) + '" style="--col:' + col + '%"><span' + retrait(b) + '>' + echHtml(b.libelle) +
+          '</span><span>' + echHtml(b.valeur) + '</span></div>';
+        break;
+      case 'ligne': {
+        const C = Array.isArray(b.cellules) ? b.cellules : [];
+        if (!C.length) break;
+        const lg = C.map((_, k) => Math.max(0, +(b.largeurs && b.largeurs[k]) || 1)),
+          tot = lg.reduce((a, v) => a + v, 0) || 1,
+          al = { d: 'right', c: 'center' };
+        h += '<div class="s-l' + gris(b) + (b.gras ? ' s-gras' : '') + '"' + retrait(b) + '>';
+        C.forEach((cel, k) => {
+          const a = al[b.aligne && b.aligne[k]];
+          h += '<span style="width:' + ((100 * lg[k]) / tot).toFixed(2) + '%' + (a ? ';text-align:' + a : '') + '">' + echHtml(cel) + '</span>';
+        });
+        h += '</div>';
+        break;
+      }
+      case 'texte':
+        h += '<p class="' + gris(b).trim() + '"' + retrait(b) + '>' + echHtml(b.texte) + '</p>';
+        break;
+      case 'vide':
+        h += '<div style="height:' + (+b.hauteur || 10) + 'px"></div>';
+        break;
+    }
+  }
+  return h;
+}
+
+/** La façade de cet outil, d'après les données du moment (comme la page du PDF) ; '' si l'outil n'a pas de données. */
+function facadeDuJour() {
+  try {
+    if (!A || !A.etat || !A.serialize) return '';
+    return facadeHtml(docPour(A.serialize(A.etat())));
+  } catch (e) {
+    journal('façade', { erreur: String(e.message || e).slice(0, 60) });
+    return '';
+  }
+}
+
+/** {tampon, html} de la façade rangée dans une page ; null si la page n'en a pas la place (avant 1.22). */
+function lireFacade(page) {
+  const m = derniereFacade(page);
+  return m ? { tampon: m[1] || '', html: m[2] || '' } : null;
+}
+
+/** La page, avec cette façade rangée à sa place (la page telle quelle si elle n'a pas la place). */
+function poserFacade(page, f) {
+  const m = derniereFacade(page);
+  if (!m || !f) return page;
+  const t = '<template id="s-facade" data-tampon="' + (f.tampon || '') + '">' + (f.html || '') + '</template>';
+  return page.slice(0, m.index) + t + page.slice(m.index + m[0].length);
+}
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.21.3',
+  version: '1.22.0',
   demarrer,
   /* fichier */
   modifie,
@@ -12285,6 +12431,9 @@ return {
     tamponDe,
     monTampon,
     deposerPage,
+    facadeHtml,
+    lireFacade,
+    poserFacade,
     ramasserDoublons,
     verifierPage,
     verifierAppli,
@@ -21959,6 +22108,18 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-01 20:45',
+    type: 'web',
+    v: '3.24.25',
+    t: 'Page discrète au PC',
+    items: [
+      'Au PC, ouverte d’un double-clic (sans la clé à la fin de l’adresse), la page de Tâches n’affiche plus Tâches : seulement une page sobre, la même que celle du PDF (chiffres, échéances, rien du texte des notes), datée du jour où le téléphone l’a déposée.',
+      'Pour ouvrir Tâches au PC : un favori d’Edge dont l’adresse finit par « #k- » et la clé. Ajoute-la à ton favori dès que cette version est au PC ; la clé reste dans l’adresse, même après « Recharger ».',
+      'La page sobre ne change qu’avec une nouvelle version de Tâches. Au téléphone, rien ne change.',
+      'Synchro du matin : à une heure tirée au hasard entre 9 h et 9 h 30 (avec la prochaine version du Compagnon), et le fichier n’est modifié que s’il y a quelque chose à écrire.'
+    ]
+  },
+  {
     d: '2026-11-25 14:30',
     type: 'web',
     v: '3.23.24',
@@ -28417,6 +28578,65 @@ async function demarrerTaches() {
   setStatus();
 }
 demarrerTaches();
+</script>
+<template id="s-facade"></template>
+<script>
+/* socle/outils/facade-fin.js (1.22) : posé par construire.py juste après le code de l'outil (<script type="text/plain"
+   id="s-code">). Sans façade (voir facade-tete.js) : le code est lancé tel quel, à la même place, comme un script
+   ordinaire (variables globales, ordre et moment inchangés). Avec la façade : le code n'est jamais lancé ; la page ne
+   garde que la façade, sans les styles ni l'icône de l'outil, sous le titre du document. */
+(function () {
+  var code = document.getElementById('s-code'),
+    moi = document.currentScript;
+  if (!window.__sFacade) {
+    var s = document.createElement('script');
+    s.textContent = code.textContent;
+    code.remove();
+    moi.after(s);
+    return;
+  }
+  var t = document.getElementById('s-facade'),
+    f = document.createElement('div');
+  f.id = 's-facade-page';
+  var st = document.createElement('style');
+  st.textContent =
+    'html,body{margin:0;background:#fff;color:#222}' +
+    'body{font:14px/1.45 Arial,Helvetica,sans-serif}' +
+    '#s-facade-page{max-width:760px;margin:44px auto 60px;padding:0 32px}' +
+    '#s-facade-page h1{font-size:22px;font-weight:bold;margin:0 0 4px}' +
+    '#s-facade-page .s-date{color:#6b6b6b;margin:0 0 16px}' +
+    '#s-facade-page h2{font-size:15px;font-weight:bold;margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid #b8b8b8}' +
+    '#s-facade-page h3{font-size:14px;font-weight:bold;margin:10px 0 0}' +
+    '#s-facade-page p{margin:0}' +
+    '#s-facade-page .s-c{display:grid;grid-template-columns:var(--col,50%) 1fr}' +
+    '#s-facade-page .s-l{display:flex}' +
+    '#s-facade-page .s-l>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px;box-sizing:border-box}' +
+    '#s-facade-page .s-l>span:last-child{padding-right:0}' +
+    '#s-facade-page .s-gras{font-weight:bold}' +
+    '#s-facade-page .s-g{color:#6b6b6b}';
+  if (t && t.content && t.content.childNodes.length) f.append(t.content.cloneNode(true));
+  var titre = (f.querySelector('h1') || {}).textContent;
+  if (!titre) {
+    /* jamais déposée par le téléphone : le nom du fichier, sans « (version web) » */
+    try {
+      titre = decodeURIComponent(location.pathname.split('/').pop()).replace(/\.html?$/i, '').replace(/\s*\(version web\)$/i, '');
+    } catch (e) {
+      titre = 'Document';
+    }
+    var h = document.createElement('h1');
+    h.textContent = titre;
+    f.append(h);
+  }
+  document.querySelectorAll('head style, head link[rel~="icon"], body > *').forEach(function (n) {
+    n.remove();
+  });
+  document.title = titre;
+  document.body.removeAttribute('class');
+  document.body.removeAttribute('style');
+  document.head.append(st);
+  document.body.append(f);
+  document.documentElement.style.visibility = '';
+})();
 </script>
 </body>
 </html>
