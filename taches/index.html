@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261201224426">
+<meta name="officious-page" content="20261202165149">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -7694,7 +7694,7 @@ sup {
         <input id="tQ" placeholder="Chercher une tâche ou une note" type="search">
         <div id="tPick"></div>
       </div>
-      <p class="ameta" id="tHelp">Le fichier sera confié à OneDrive : choisis-y le dossier « Pièces jointes », à côté de ton fichier, sans changer son nom.</p>
+      <p class="ameta" id="tHelp">Le fichier sera confié à OneDrive : choisis-y le dossier « Documents », à côté de ton fichier, sans changer son nom.</p>
       <div class="mrb"><button type="button" id="tCancel">Annuler</button><span class="sp"></span><button type="submit" class="primary" id="tOk">Créer la tâche</button></div>
     </form>
   </dialog>
@@ -12617,9 +12617,14 @@ function oneDriveURL(p) {
   }
   return null;
 }
-/* pièce jointe envoyée du téléphone : chemin relatif au dossier de taches.md */
+/* pièce jointe : chemin relatif au dossier de taches.md, dans le dossier « Documents » (3.28, 02/12/2026 : François a
+   renommé « Pièces jointes » en « Documents » ; les anciens liens sont repris à la lecture par lienPJ) */
+const PJ_DIR = 'Documents';
+function lienPJ(u) {
+  return (u || '').replace(/^Pi[èe]ces jointes\//, PJ_DIR + '/');
+}
 function isRel(u) {
-  return /^Pi[èe]ces jointes\//.test(u || '');
+  return (u || '').startsWith(PJ_DIR + '/');
 }
 function relPath(u) {
   return settings.dossier ? settings.dossier.replace(/[\\/]+$/, '') + '\\' + u.replace(/\//g, '\\') : null;
@@ -12690,7 +12695,7 @@ function mkLinks(links, removable) {
     a.dataset.k = k;
     if (typeof pjAbsents !== 'undefined' && pjAbsents.has(l.url)) {
       a.classList.add('absent');
-      a.title = 'Fichier introuvable dans « Pièces jointes » (déplacé, renommé ou supprimé) · ' + l.url;
+      a.title = 'Fichier introuvable dans « Documents » (déplacé, renommé ou supprimé) · ' + l.url;
     }
     if (isRel(l.url) && !settings.dossier)
       a.onclick = e => {
@@ -13337,7 +13342,7 @@ function parse(md) {
       if (q && raw.match(/^\s+/) && nt.length) {
         const l = nt[nt.length - 1],
           lk = /^🔗\s*\[(.*?)\]\(<?(.+?)>?\)\s*$/.exec(q[1]);
-        if (lk) (l.links || (l.links = [])).push({ url: lk[2], label: lk[1] });
+        if (lk) (l.links || (l.links = [])).push({ url: lienPJ(lk[2]), label: lk[1] });
         /* fichier ou lien relié à la note */ else l.text += '\n' + q[1];
         continue;
       }
@@ -13449,7 +13454,7 @@ function parse(md) {
       const arr = mode === 'h' ? (cur ? cur.items : []) : its;
       const last = arr.length ? arr[arr.length - 1] : null;
       if (last && last.kind !== 'h') {
-        (last.links || (last.links = [])).push({ url: lk[2], label: lk[1] });
+        (last.links || (last.links = [])).push({ url: lienPJ(lk[2]), label: lk[1] });
         continue;
       }
     }
@@ -16165,7 +16170,7 @@ function editNote(id, sansAnim) {
     bar.before(...(vg ? [vg, lk] : [lk]));
   };
   ed.addEventListener('paste', e => {
-    /* 3.6 : fichiers ou images collés : copiés dans « Pièces jointes » et reliés à la note (vignettes pour les images) */
+    /* 3.6 : fichiers ou images collés : copiés dans « Documents » et reliés à la note (vignettes pour les images) */
     const fs = [...((e.clipboardData && e.clipboardData.files) || [])];
     if (fs.length) {
       e.preventDefault();
@@ -16177,7 +16182,7 @@ function editNote(id, sansAnim) {
         socle.modifie();
         setStatus();
         notePjMaj();
-        toast((L.length > 1 ? L.length + ' fichiers copiés' : '« ' + L[0].label + ' » copié') + ' dans Pièces jointes et relié' + (L.length > 1 ? 's' : '') + ' à la note', 4000);
+        toast((L.length > 1 ? L.length + ' fichiers copiés' : '« ' + L[0].label + ' » copié') + ' dans Documents et relié' + (L.length > 1 ? 's' : '') + ' à la note', 4000);
       });
       return;
     }
@@ -19115,8 +19120,8 @@ list.addEventListener('drop', e => {
   showReport(dropReport(dt, 'dans une colonne'));
 });
 
-/* ---------- fichiers déposés au PC (3.2, 26/10/2026, demande de François) : copiés dans « Pièces jointes », à côté
-   de taches.md, comme ceux partagés au téléphone ; le lien « Pièces jointes/nom » s'ouvre au PC (réglage ⚙ dossier) et
+/* ---------- fichiers déposés au PC (3.2, 26/10/2026, demande de François) : copiés dans « Documents », à côté
+   de taches.md, comme ceux partagés au téléphone ; le lien « Documents/nom » s'ouvre au PC (réglage ⚙ dossier) et
    au téléphone. La première fois, le navigateur demande l'accès au dossier de taches.md (socle 1.7) ; un dépôt ne
    compte pas comme un clic pour Edge : la demande passe alors par un bouton. Sur une tâche : liens ajoutés ;
    ailleurs : une tâche par fichier. ---------- */
@@ -19128,7 +19133,7 @@ async function deposerFichiers(files, cible, plus) {
   if (links === null) {
     toastAct(
       (files.length > 1 ? files.length + ' fichiers' : '« ' + files[0].name + ' »') +
-        '\u00a0: pour les copier dans «\u00a0Pièces jointes\u00a0», autorise l’accès au dossier de ' + socle.nomDonnees + ' (une seule fois)',
+        '\u00a0: pour les copier dans «\u00a0Documents\u00a0», autorise l’accès au dossier de ' + socle.nomDonnees + ' (une seule fois)',
       'Autoriser…',
       async () => {
         if (await socle.accesDossier(true)) deposerFichiers(files, cible, plus);
@@ -19139,7 +19144,7 @@ async function deposerFichiers(files, cible, plus) {
   }
   if (!links.length) return;
   const tous = [...links, ...(plus || [])];
-  const copies = (links.length > 1 ? links.length + ' fichiers copiés' : '« ' + links[0].label + ' » copié') + ' dans Pièces jointes';
+  const copies = (links.length > 1 ? links.length + ' fichiers copiés' : '« ' + links[0].label + ' » copié') + ' dans Documents';
   if (cible.id) {
     const it = items[idx(cible.id)];
     if (!it) return;
@@ -19183,7 +19188,7 @@ function lienMailDOrigine(dt) {
   return m && m[0].attach ? [{ url: m[0].url, label: 'E-mail d’origine' }] : [];
 }
 /** Fichiers d'un dépôt d'abord (avant le lien vers l'e-mail) : une pièce jointe d'Outlook qui arrive aussi comme
- *  fichier est copiée dans Pièces jointes (3.5). Renvoie true si le dépôt est traité. */
+ *  fichier est copiée dans Documents (3.5). Renvoie true si le dépôt est traité. */
 function deposerSiFichiers(dt, cible) {
   const fs = fichiersDe(dt);
   if (!fs.length) return false;
@@ -22124,6 +22129,13 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-02 17:55',
+    type: 'web',
+    v: '3.27.29',
+    t: 'Dossier « Documents »',
+    items: ['Les fichiers joints aux tâches et aux notes sont rangés dans le dossier «\u00a0Documents\u00a0», à côté de ton fichier (il s’appelait «\u00a0Pièces jointes\u00a0»). Les liens déjà écrits sont repris tout seuls.']
+  },
+  {
     d: '2026-12-01 23:00',
     type: 'web',
     v: '3.27.28',
@@ -23735,10 +23747,9 @@ async function archiveOld(force) {
    Le PC n'a pas à aller chercher le programme sur internet (choix de François) : le Compagnon, qui reçoit chaque
    nouvelle version, en dépose une copie à côté du fichier de travail, et OneDrive l'amène au PC.
    « - version web : N » dans taches.md dit au PC quelle version l'attend dans le dossier (bandeau « recharge la page »). */
-/* ---------- pièces jointes partagées au téléphone : envoyées dans « Pièces jointes » par l'accès direct ----------
+/* ---------- pièces jointes partagées au téléphone : envoyées dans « Documents » (PJ_DIR) par l'accès direct ----------
    File d'attente (taches-pj-attente) : { key (fichier gardé par le Compagnon), rel (lien écrit dans la tâche), id (tâche) }.
    Hors des heures de travail, le fichier attend sur le téléphone ; il part à la première lecture dans les heures. */
-const PJ_DIR = 'Pièces jointes';
 function pjClean(n) {
   return (n || '').replace(/[\\/:*?"<>|]/g, '-').trim() || 'fichier';
 }
@@ -23763,6 +23774,7 @@ async function pjFlushRun() {
   if (!AND || offHours() || !socle.voisinPossible()) return 0;
   let n = 0;
   for (const p of pjQueue()) {
+    p.rel = lienPJ(p.rel); /* file d'avant 3.28 : « Pièces jointes/… » */
     const holders = [...items, ...notes].filter(it => (it.links || []).some(l => l.url === p.rel));
     if (!holders.length) {
       /* tâche ou lien supprimés entre-temps : rien à envoyer */
@@ -26535,8 +26547,8 @@ const mFichierRecu = info => {
   $('#tNoteTx').value = $('#tTitle').value;
   $('#tHelp').textContent =
     socle.enDirect
-      ? 'Le fichier sera rangé tout seul dans «\u00a0Pièces jointes\u00a0», à côté de ' + socle.nomDonnees + ' (hors des heures de travail\u00a0: à la reprise).'
-      : 'Le fichier sera confié à OneDrive\u00a0: choisis-y le dossier «\u00a0Pièces jointes\u00a0», à côté de ' + socle.nomDonnees + ', sans changer son nom.';
+      ? 'Le fichier sera rangé tout seul dans «\u00a0Documents\u00a0», à côté de ' + socle.nomDonnees + ' (hors des heures de travail\u00a0: à la reprise).'
+      : 'Le fichier sera confié à OneDrive\u00a0: choisis-y le dossier «\u00a0Documents\u00a0», à côté de ' + socle.nomDonnees + ', sans changer son nom.';
   mAttPanel('new');
   $('#tQ').value = '';
   const b = $('#tOk');
@@ -26611,7 +26623,7 @@ async function mAttSave(joinId, noteId) {
   ok.textContent = 'Copie…';
   let rel = null,
     key = null;
-  /* Compagnon 2.3 et plus, accès direct : le fichier part tout seul dans « Pièces jointes » (maintenant, ou à la reprise des heures de travail) */
+  /* Compagnon 2.3 et plus, accès direct : le fichier part tout seul dans « Documents » (maintenant, ou à la reprise des heures de travail) */
   if (socle.enDirect)
     try {
       key = await andCallRaw('keepFile', name);
@@ -26626,7 +26638,7 @@ async function mAttSave(joinId, noteId) {
     }
   if (!rel)
     try {
-      rel = await andCall('sendToOneDrive', name);
+      rel = lienPJ(await andCall('sendToOneDrive', name)); /* le Compagnon répond encore « Pièces jointes/… » */
     } catch (e) {
     toast(
       /m[ée]thode inconnue/.test(e.message)
@@ -26837,7 +26849,7 @@ function initMobile() {
         ]
           .filter(Boolean)
           .join(' · ') +
-        /* 3.20 : pièces jointes pas encore envoyées dans « Pièces jointes » (à vérifier avant la bascule) */
+        /* 3.20 : pièces jointes pas encore envoyées dans « Documents » (à vérifier avant la bascule) */
         (pjQueue().length
           ? '\n' +
             pjQueue().length +
@@ -27643,8 +27655,8 @@ function habillerJalon(card, it) {
   card.prepend(t);
 }
 /* ---------- pièces jointes (3.6, liste de François du 31/10/2026) ----------
-   Les fichiers vivent dans « Pièces jointes », à côté de taches.md ; tâches et notes n'en gardent qu'un lien
-   (« Pièces jointes/nom »). Au PC, l'accès au dossier (socle 1.7, autorisé une fois) permet de :
+   Les fichiers vivent dans « Documents », à côté de taches.md ; tâches et notes n'en gardent qu'un lien
+   (« Documents/nom »). Au PC, l'accès au dossier (socle 1.7, autorisé une fois) permet de :
    - coller des fichiers ou des images dans une note en cours d'écriture : copiés, reliés à la note ;
    - montrer les images en vignettes sous la note ;
    - repérer les fichiers disparus du dossier (lien barré, « introuvable ») ;
@@ -27655,7 +27667,7 @@ function habillerJalon(card, it) {
    Au téléphone, rien de tout cela : le Compagnon ne lit pas encore les fichiers binaires. */
 
 const RX_IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
-const pjAbsents = new Set(); /* liens « Pièces jointes/… » dont le fichier manque dans le dossier */
+const pjAbsents = new Set(); /* liens « Documents/… » dont le fichier manque dans le dossier */
 const pjImages = new Map(); /* lien → adresse blob: de l'image (lue une fois) */
 
 function estPJ(url) {
@@ -27732,7 +27744,7 @@ function nomNaturel(name, type, d = window.__now ? new Date(window.__now) : new 
     (ext ? '.' + ext : '')
   );
 }
-/** Copie des fichiers dans « Pièces jointes » ; renvoie leurs liens (ceux qui ont pu être copiés). Demande l'accès au
+/** Copie des fichiers dans « Documents » ; renvoie leurs liens (ceux qui ont pu être copiés). Demande l'accès au
  *  dossier si besoin (doit venir d'un geste : collage, dépôt, clic) ; refusé → []. */
 async function pjCopier(files, demander = true) {
   if (!(await socle.dossierAutorise())) {
@@ -27844,7 +27856,7 @@ function pjVerifierBientot() {
 }
 async function pjMenage(cites, noms) {
   const auj = todayISO();
-  let connus = mstore.get('taches-pj-connus') || [],
+  let connus = (mstore.get('taches-pj-connus') || []).map(lienPJ) /* d'avant 3.28 : « Pièces jointes/… » */,
     orph = mstore.get('taches-pj-orphelins') || {};
   const C = new Set(connus);
   for (const u of cites) {
@@ -27876,12 +27888,12 @@ async function pjMenage(cites, noms) {
     if (typeof sjLog === 'function') sjLog('pièces jointes effacées', { fichiers: partis.map(u => u.slice(PJ_DIR.length + 1)).join(', ') });
     toast(
       (partis.length > 1 ? partis.length + ' pièces jointes effacées' : '« ' + partis[0].slice(PJ_DIR.length + 1) + ' » effacée') +
-        ' de « Pièces jointes » (plus rien ne les citait)',
+        ' de « Documents » (plus rien ne les citait)',
       6000
     );
   }
 }
-/** Combien de fichiers « Pièces jointes » une note ou un bloc de tâche emporte (pour le message de suppression). */
+/** Combien de fichiers « Documents » une note ou un bloc de tâche emporte (pour le message de suppression). */
 function pjDe(links) {
   return (links || []).filter(l => estPJ(l.url)).length;
 }
