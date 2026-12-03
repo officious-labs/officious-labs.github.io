@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261203123334">
+<meta name="officious-page" content="20261203143909">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -8398,7 +8398,11 @@ function initEnLigne() {
     apercu.textContent = !champ.value.trim()
       ? ''
       : u
-        ? 'Fichier : ' + decodeURI(u)
+        ? 'Fichier : ' +
+          decodeURI(u) +
+          (adressePdfVoisine(u) && !/\.(md|txt|pdf)$/i.test(champ.value.trim().replace(/[?#].*$/, ''))
+            ? ' (ou ' + A.fichierPdf + ', s’il est dans ce dossier)'
+            : '')
         : 'Adresse non reconnue : il faut une adresse de OneDrive (…sharepoint.com/personal/…).';
     apercu.classList.toggle('erreur', !!champ.value.trim() && !u);
   };
@@ -8660,7 +8664,7 @@ const pcBackend = {
 };
 
 /* ---- Compagnon ---- */
-const tel = { nom: '', local: false /* fichier du téléphone, pas de OneDrive */, directRate: false, etag: '' };
+const tel = { nom: '', local: false /* fichier du téléphone, pas de OneDrive */, directRate: false, etag: '', corrigee: '' };
 const andBackend = {
   read: async () => lireDonnees(await andCall('read'), tel.nom),
   fresh: async () => lireDonnees(await andCall('read', 'frais'), tel.nom) /* demande d'abord à OneDrive sa dernière version */,
@@ -8683,7 +8687,22 @@ async function spCall(m, arg) {
 }
 const spBackend = {
   async read() {
-    const r = JSON.parse(await spCall('spRead', adresseEnLigne()));
+    let r;
+    try {
+      r = JSON.parse(await spCall('spRead', adresseEnLigne()));
+    } catch (e) {
+      /* 1.24.2 : ancien nom introuvable, PDF présent dans ce dossier : c'est lui, l'adresse est corrigée (comme
+         recollée : ce qui attend au téléphone est fusionné dans le PDF, puis tout y est écrit) */
+      const pdf = /^introuvable:/.test(e.message) && adressePdfVoisine(adresseEnLigne());
+      if (!pdf) throw e;
+      r = JSON.parse(await spCall('spRead', pdf).catch(() => Promise.reject(e)));
+      journal('adresse corrigée', { de: sansExt(nomDonnees()), vers: A.fichierPdf });
+      if (A.avantModif) A.avantModif();
+      fixeReglage('en ligne', pdf);
+      tel.corrigee = pdf;
+      C.illisible = C.remplace = '';
+      toast('Le fichier de travail est maintenant ' + A.fichierPdf + '\u00a0: adresse corrigée', null, null, 6000);
+    }
     tel.etag = r.etag || '';
     return lireDonnees(r.text, nomDonnees());
   },
@@ -8839,6 +8858,20 @@ function adresseFichier(saisie, nom) {
 /** https://hôte/personal/x/… → https://hôte/personal/x (page où se connecter). */
 function racineOneDrive(u) {
   return (u || '').replace(/^(https:\/\/[^/]+\/(personal|sites)\/[^/]+).*$/, '$1');
+}
+/** 1.24.2 : l'adresse en ligne vise l'ancien nom (« taches.md ») dans un dossier où n'existe que le PDF de travail :
+    l'adresse du PDF dans ce même dossier, sinon ''. Cas vécu par François (03/12/2026) : adresse du dossier `Suivi`
+    collée par le menu, alors que le téléphone lisait encore taches.md : elle était complétée en « Suivi/taches.md ».
+    Jamais dans l'autre sens (un PDF disparu ne renvoie pas à un ancien .md). */
+function adressePdfVoisine(u) {
+  if (!u || !A.fichierPdf || !A.fichier) return '';
+  let nom = '';
+  try {
+    nom = decodeURIComponent(u.split('/').pop());
+  } catch (e) {
+    return '';
+  }
+  return nom === A.fichier ? u.replace(/[^/]+$/, encodeURIComponent(A.fichierPdf)) : '';
 }
 /** Adresse d'un autre fichier du même dossier, ou d'un sous-dossier (« Archives/taches-2025.md »). */
 function voisin(nom) {
@@ -9796,6 +9829,11 @@ async function chargerTel(frais = true, tirer = false) {
           C.ouvert = true;
           A.appliquer(A.parse(t));
           C.baseText = t;
+          /* 1.24.2 : adresse corrigée vers le PDF à la lecture (spBackend.read) : le PDF n'a pas encore le réglage */
+          if (tel.corrigee && reglage('en ligne') !== tel.corrigee) {
+            fixeReglage('en ligne', tel.corrigee);
+            modifie();
+          }
           if (A.apresChargement) A.apresChargement();
           backup();
         }
@@ -12317,7 +12355,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.24.1',
+  version: '1.24.2',
   demarrer,
   /* fichier */
   modifie,
@@ -22132,6 +22170,13 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-03 15:45',
+    type: 'web',
+    v: '3.27.31',
+    t: 'Le téléphone retrouve le PDF',
+    items: ['Téléphone, après le passage au PDF : si l’adresse en ligne vise encore l’ancien nom (par exemple le dossier du PDF collé par le menu ⋯ › «\u00a0Adresse en ligne…\u00a0»), le PDF de ce dossier est retrouvé tout seul, l’adresse corrigée, et ce qui attendait au téléphone y est fusionné.']
+  },
   {
     d: '2026-12-03 13:40',
     type: 'web',
