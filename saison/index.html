@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261201224422">
+<meta name="officious-page" content="20261203005639">
 <meta name="officious-appli" content="saison">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -5636,7 +5636,7 @@ body.sans-taches #propositions {
     <button data-act="lieux" role="menuitem">Lieux…</button>
     <button data-act="bilans" role="menuitem">Bilans…</button>
     <button data-act="programme" role="menuitem">Programme partagé…</button>
-    <button data-act="deux" role="menuitem">Travail à deux…</button>
+    <button data-act="deux" role="menuitem">Travail en équipe…</button>
     <button data-act="horsheures" role="menuitemcheckbox" aria-checked="false" hidden title="Pour toute la suite, jusqu’à ce que tu l’arrêtes, au plus tard à la reprise suivante (9 h)">Synchroniser hors des heures<span class="inter" aria-hidden="true"></span></button>
     <button data-act="enligne" role="menuitem">Adresse en ligne (téléphone)…</button>
     <button data-act="outils" role="menuitem" hidden>Outils affichés…</button>
@@ -5648,8 +5648,8 @@ body.sans-taches #propositions {
     <p id="mMatin" class="note-menu" hidden></p>
   </div>
 </header>
-<!-- 0.82 : fichier partagé, pas de prénom sur cet appareil : une ligne, une fois, qui mène à « Travail à deux… » -->
-<div id="invitePrenom" class="s-bandeau invite-prenom" role="status" hidden><span>Fichier partagé : dis qui tu es sur cet appareil, ton prénom ira dans l’historique 🕓.</span><span class="s-alerte-b"><button type="button" class="s-primaire" data-a="deux">Travail à deux…</button><button type="button" data-a="plustard">Plus tard</button></span></div>
+<!-- 0.82 : fichier partagé, pas de prénom sur cet appareil : une ligne, une fois, qui mène à « Travail en équipe… » -->
+<div id="invitePrenom" class="s-bandeau invite-prenom" role="status" hidden><span>Fichier partagé : dis qui tu es sur cet appareil, ton prénom ira dans l’historique 🕓.</span><span class="s-alerte-b"><button type="button" class="s-primaire" data-a="deux">Travail en équipe…</button><button type="button" data-a="plustard">Plus tard</button></span></div>
 
 <main id="principal">
   <button id="bIci" class="flottant" hidden title="Revenir à la prochaine date" aria-label="Revenir à la prochaine date"><svg class="ico" aria-hidden="true"><use href="#i-ici"/></svg></button>
@@ -5963,14 +5963,14 @@ body.sans-taches #propositions {
 </dialog>
 
 <!-- 0.82 : travail à deux (socle 1.21) : prénom de l'appareil, fichier partagé, profil « Sans Tâches » -->
-<dialog id="deuxF" class="s-dialogue deux s-plein" aria-label="Travail à deux">
+<dialog id="deuxF" class="s-dialogue deux s-plein" aria-label="Travail en équipe">
   <div class="mail-tete">
-    <h2>Travail à deux</h2>
+    <h2>Travail en équipe</h2>
     <button id="dxFermer" class="icone" title="Fermer (Échap)">×</button>
   </div>
   <label class="prog-champ">Ton prénom sur cet appareil<input id="dxPrenom" maxlength="40" placeholder="Prénom" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label>
   <p class="aide dx-garde">Gardé sur cet appareil ; écrit dans l’historique 🕓 de ce que tu modifies.</p>
-  <label class="prog-auto"><input type="checkbox" id="dxPartage"> <span>Fichier partagé<small id="dxPartageAide">pour vous deux ; relu toutes les 10 s au PC</small></span></label>
+  <label class="prog-auto"><input type="checkbox" id="dxPartage"> <span>Fichier partagé<small id="dxPartageAide">pour l’équipe ; relu toutes les 10 s au PC</small></span></label>
   <label class="prog-auto dx-sans"><input type="checkbox" id="dxSansTaches"> <span>Sans Tâches sur cet appareil<small>ni rétroplanning ni propositions</small></span></label>
 </dialog>
 
@@ -16066,17 +16066,17 @@ function choisirHeureFiche(h) {
   changed();
   toutAfficher();
 }
-/* 06l-deux.js : travail à deux (0.82, socle 1.21 ; décisions de François du 21/11,
+/* 06l-deux.js : travail en équipe (0.82, « Travail à deux » jusqu'à la 0.99.33 ; socle 1.21 ; décisions de François du 21/11,
    socle/docs/proposition-partage-2026-11-21.md § 0 bis, § 2.1 P1 et § 2.6 étape 3) : la collègue ouvre le même fichier,
    dans un dossier OneDrive partagé, avec la même page sur son PC.
-   - Menu ⋯ → « Travail à deux… » (#deuxF) : « Ton prénom sur cet appareil » (socle.reglerAuteur, commun à la suite sur
+   - Menu ⋯ → « Travail en équipe… » (#deuxF) : « Ton prénom sur cet appareil » (socle.reglerAuteur, commun à la suite sur
      l'appareil), « Fichier partagé » (socle.reglerPartage : réglage « partagé : oui » du fichier, relu toutes les 10 s au
      PC), « Sans Tâches sur cet appareil » (profil équipe : saison-sans-taches, sur l'appareil seulement, jamais dans le
      fichier ; toutes les passerelles avec Tâches masquées).
    - Prénom dans l'historique 🕓 : appareil() (06-liste.js) lit socle.auteur().
    - « modifié par Camille il y a 3 min » (#ecritPar, à côté de la ligne d'état) : fichier partagé, dernière version lue
      écrite par un autre prénom (socle.ecritPar()), moins d'une heure ; mis à jour toutes les 10 s.
-   - Fichier partagé sans prénom sur l'appareil : une ligne (#invitePrenom), une fois, qui mène à « Travail à deux… ». */
+   - Fichier partagé sans prénom sur l'appareil : une ligne (#invitePrenom), une fois, qui mène à « Travail en équipe… ». */
 
 /* ---- profil « Sans Tâches » (appareil seulement) ---- */
 const CLE_SANS_TACHES = 'saison-sans-taches',
@@ -16153,7 +16153,7 @@ function surEtatDeux() {
   majInvite();
 }
 
-/* ---- fenêtre « Travail à deux… » ---- */
+/* ---- fenêtre « Travail en équipe… » ---- */
 function afficherDeux() {
   $('#dxPrenom').value = socle.auteur();
   $('#dxPartage').checked = socle.partage();
@@ -19146,6 +19146,12 @@ function initMail() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête (montrées une fois après une mise
    à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-03 01:40',
+    v: '0.99.34',
+    t: 'Travail en équipe',
+    items: ['Menu ⋯ : « Travail à deux… » s’appelle désormais « Travail en équipe… ». Rien d’autre ne change : chaque personne écrit son prénom sur son PC, le fichier partagé se travaille à autant que vous voulez.']
+  },
   {
     d: '2026-12-01 23:00',
     v: '0.99.33',
