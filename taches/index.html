@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261203143909">
+<meta name="officious-page" content="20261203145319">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -22171,6 +22171,13 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-03 16:10',
+    type: 'web',
+    v: '3.27.32',
+    t: 'Nom du fichier au téléphone',
+    items: ['Menu ⋮ › Plus d’options\u00a0: en accès direct, la ligne «\u00a0Fichier\u00a0» donne le fichier vraiment lu («\u00a0Suivi tâches et régie.pdf\u00a0»), et non plus celui choisi un jour dans l’appli OneDrive («\u00a0taches.md\u00a0»).']
+  },
+  {
     d: '2026-12-03 15:45',
     type: 'web',
     v: '3.27.31',
@@ -28641,7 +28648,8 @@ async function demarrerTaches() {
     },
     surEtat: () => {
       const avant = mName;
-      mName = socle.nomFichier || (socle.enDirect ? socle.nomDonnees : null);
+      /* 3.27.32 : en accès direct, le fichier lu (le PDF), pas celui choisi un jour dans l'appli OneDrive (taches.md) */
+      mName = (socle.enDirect ? socle.nomDonnees : socle.nomFichier) || null;
       if (MOBILE) {
         if (mName !== avant) mRender();
         else if (typeof mInfo === 'function') mInfo();
