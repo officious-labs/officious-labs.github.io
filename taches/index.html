@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261202165149">
+<meta name="officious-page" content="20261203123334">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -10209,7 +10209,11 @@ async function deposerPage() {
     url = voisin(nomPage()); /* 1.19 : « … (version web).html » quand le fichier de travail est en PDF */
   if (!moi || !url) return false;
   noterPage(url);
-  if (mem.get('page-deposee') === moi && reglage('version') >= moi) return true;
+  /* 1.24.1 : « déjà déposée » vaut pour cette version ET cette adresse. Avant, seulement la version : après le passage
+     au PDF (nouveau nom, nouveau dossier), rien n'était déposé à la nouvelle adresse avant la version suivante, et le PC
+     gardait le bandeau « nouvelle version » sans rien à recharger (François, 03/12/2026). */
+  const fait = moi + ' ' + url;
+  if (mem.get('page-deposee') === fait && reglage('version') >= moi) return true;
   const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) return false;
   const html = await r.text();
@@ -10217,7 +10221,7 @@ async function deposerPage() {
   const d = await deposerUne(url, html, A.titre, true, facadeDuJour());
   if (d === false) return false;
   if (d === 'deposee') journal('page déposée', { tampon: moi });
-  mem.set('page-deposee', moi);
+  mem.set('page-deposee', fait);
   if (reglage('version') < moi) {
     fixeReglage('version', moi);
     modifie();
@@ -12313,7 +12317,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.24.0',
+  version: '1.24.1',
   demarrer,
   /* fichier */
   modifie,
@@ -22128,6 +22132,13 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-03 13:40',
+    type: 'web',
+    v: '3.27.30',
+    t: 'Page du PC après le passage au PDF',
+    items: ['Après le passage au PDF, la page pour le PC est déposée tout de suite sous son nouveau nom, dans le dossier du fichier. Avant, elle ne l’était qu’à la version suivante, et au PC le bandeau «\u00a0Une nouvelle version est dans le dossier\u00a0» restait sans rien à recharger.']
+  },
   {
     d: '2026-12-02 17:55',
     type: 'web',
