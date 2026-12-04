@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261203144149">
+<meta name="officious-page" content="20261204113343">
 <meta name="officious-appli" content="saison">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -5945,11 +5945,12 @@ body.sans-taches #propositions {
     <h2>Programme partagé</h2>
     <button id="pgFermer" class="icone" title="Fermer (Échap)">×</button>
   </div>
-  <p class="aide">Le programme des manifestations pour les professeurs, en PDF, toujours au même lien : toute la saison, dates d’équipe, accompagnements et remarques compris ; ni historique, ni données cachées.</p>
+  <p class="aide">Le programme des manifestations pour les professeurs, en PDF, toujours au même lien : toute la saison, dates d’équipe, accompagnements et remarques compris ; ni historique, ni données cachées. Le même envoi remet à jour, si le script le prévoit, un tableau des professeurs : une ligne par date, qu’ils filtrent et trient à leur façon.</p>
   <div id="pgTel">
     <label class="prog-champ">Adresse du script<input id="pgAdresse" type="url" inputmode="url" placeholder="https://…/exec" autocomplete="off" spellcheck="false"></label>
     <label class="prog-champ">Clé<input id="pgCle" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label class="prog-champ">Lien des professeurs <small>(facultatif, pour le copier)</small><span class="prog-ligne"><input id="pgLien" type="url" inputmode="url" placeholder="Le lien que tu leur as donné" autocomplete="off" spellcheck="false"><button type="button" id="pgCopier">Copier</button></span></label>
+    <label class="prog-champ">Lien du tableau <small>(facultatif, pour le copier)</small><span class="prog-ligne"><input id="pgTableur" type="url" inputmode="url" placeholder="Le lien du tableau des professeurs" autocomplete="off" spellcheck="false"><button type="button" id="pgCopierTableur">Copier</button></span></label>
     <p class="aide prog-garde">Gardés sur ce téléphone seulement, jamais dans le fichier de suivi.</p>
     <label class="prog-auto"><input type="checkbox" id="pgAuto"> <span>Envoi automatique<small>aux heures de travail, quand le programme change (au plus une fois par quart d’heure), et à la synchro du matin</small></span></label>
     <p id="pgDernier" class="prog-dernier"></p>
@@ -14911,7 +14912,12 @@ function initLibs() {
    après chaque lecture en accès direct (A.apresLecture : ouverture, retour dans l'appli, synchro du matin, qui
    l'attend), et un peu après une modification faite ici. « Envoyer maintenant » : à toute heure.
 
-   Réglages (adresse, clé, lien des professeurs, envoi automatique) et suivi des envois : sur l'appareil seulement
+   0.100 : le même envoi porte aussi `lignes` (tableau des professeurs : en-têtes puis une ligne par date, même périmètre
+   que le PDF, mêmes fonctions de sélection). Le script les écrit dans une feuille s'il en a une de réglée ; une erreur
+   de ce côté ne fait pas échouer le PDF (réponse : champ `tableur`). L'empreinte qui décide d'un nouvel envoi couvre le
+   PDF et les lignes.
+
+   Réglages (adresse, clé, lien des professeurs, lien du tableau, envoi automatique) et suivi des envois : sur l'appareil seulement
    (localStorage « saison-programme »), jamais dans le fichier de suivi. */
 
 const CLE_PROG = 'saison-programme';
@@ -14987,19 +14993,27 @@ function blocsProg(e, quand, passe, flou) {
   return B;
 }
 
+/** Les dates du programme, pour le PDF comme pour le tableau : datees (datées, annulées comprises, dans l'ordre) et
+ *  afix (à fixer, sans les annulées : celles avec une fenêtre d'abord). */
+function selectionProg(m) {
+  return {
+    datees: m.evts.filter(estDatee).sort(ordre),
+    afix: m.evts
+      .filter(e => !estDatee(e) && e.statut !== 'annulé')
+      .sort((x, y) => (!x.d1 !== !y.d1 ? (x.d1 ? -1 : 1) : ordre(x, y)))
+  };
+}
+
 /** Description de la page du programme (socle.pdf.page) : version interne, toute la saison, sans la date (le socle
  *  met celle du jour sous le titre) ; m : le planning (doc par défaut). */
 function docProgramme(m) {
   m = m || doc;
   const a = auj(),
-    datees = m.evts.filter(estDatee).sort(ordre),
+    { datees, afix } = selectionProg(m),
     actives = datees.filter(e => e.statut !== 'annulé'),
     avenir = actives.filter(e => e.d2 >= a),
     compte = s => avenir.filter(e => e.statut === s).length,
     annulees = datees.length - actives.length,
-    afix = m.evts
-      .filter(e => !estDatee(e) && e.statut !== 'annulé')
-      .sort((x, y) => (!x.d1 !== !y.d1 ? (x.d1 ? -1 : 1) : ordre(x, y))),
     prochaine = avenir[0];
   const blocs = [
     { sorte: 'chiffre', libelle: 'Saison', valeur: saisonDe(m) },
@@ -15042,6 +15056,49 @@ function docProgramme(m) {
   return { titre: titreProgramme(m), colonneChiffres: 0.3, blocs };
 }
 
+/* ---- le tableau des professeurs (0.100) ---- */
+
+const PROG_ENTETES = ['Date', 'Jour', 'Horaire', 'Titre', 'Sous-titre', 'Lieu', 'État', 'Élèves concernés', 'Accompagnement', 'Remarques', 'Passée'];
+/** Plusieurs lignes dans une cellule : une ligne de texte par ligne (retour à la ligne dans la cellule). */
+const celluleProg = t =>
+  String(t || '')
+    .split('\n')
+    .map(l => pdfTexte(l.trim()))
+    .filter(Boolean)
+    .join('\n');
+/** Une ligne du tableau. Date ISO (le script en fait une vraie date), vide pour une date à fixer : le libellé
+ *  (« Mars 2027 ») prend alors la place du jour. Date sur plusieurs jours : la date est le premier jour, « Jour » dit
+ *  « du mardi au jeudi » ; semaine : « semaine ». */
+function ligneProg(e, flou, passe) {
+  const L = lieuDe(e);
+  let j;
+  if (flou) j = pdfTexte(majuscule(e.libelle || libFlou(e)));
+  else if (e.semaine) j = 'semaine';
+  else if (e.d2 && e.d2 !== e.d1) j = 'du ' + JOURS[jour(e.d1).getDay()] + ' au ' + JOURS[jour(e.d2).getDay()];
+  else j = JOURS[jour(e.d1).getDay()];
+  return [
+    flou ? '' : e.d1,
+    j,
+    flou ? '' : pdfTexte(heuresPdf(e)),
+    pdfTexte(e.titre),
+    celluleProg(e.soustitre),
+    L ? pdfTexte(L.nom + douteDe(L)) : '',
+    etatsProg(e).join(', '),
+    pdfTexte(e.eleves),
+    pdfTexte(e.accomp),
+    celluleProg(e.remarque),
+    passe ? 'oui' : ''
+  ];
+}
+/** Le tableau des professeurs : en-têtes, puis une ligne par date (les dates de la saison dans l'ordre, puis les
+ *  dates à fixer), comme le PDF. */
+function lignesProgramme(m) {
+  m = m || doc;
+  const a = auj(),
+    { datees, afix } = selectionProg(m);
+  return [PROG_ENTETES, ...datees.map(e => ligneProg(e, false, e.d2 < a)), ...afix.map(e => ligneProg(e, true, false))];
+}
+
 /** Empreinte courte (FNV-1a) d'un texte. */
 function empreinteProg(s) {
   let h = 0x811c9dc5;
@@ -15051,15 +15108,18 @@ function empreinteProg(s) {
   }
   return h.toString(16).padStart(8, '0');
 }
-/** Le PDF du programme : {doc, pdf (chaîne UTF-8), octets, empreinte (contenu sans la date), nom}. */
+/** Le PDF du programme et le tableau : {doc, lignes, pdf (chaîne UTF-8), octets, empreinte (contenu sans la date, PDF
+ *  et lignes), nom}. */
 function pdfProgramme() {
   const d = docProgramme(doc),
+    lignes = lignesProgramme(doc),
     pdf = socle.pdf.page(d);
   return {
     doc: d,
+    lignes,
     pdf,
     octets: new TextEncoder().encode(pdf),
-    empreinte: empreinteProg(JSON.stringify(d)),
+    empreinte: empreinteProg(JSON.stringify([d, lignes])),
     nom: d.titre + '.pdf'
   };
 }
@@ -15071,7 +15131,7 @@ function progEtat() {
   try {
     o = JSON.parse(localStorage.getItem(CLE_PROG) || 'null');
   } catch (e) {}
-  return Object.assign({ adresse: '', cle: '', lien: '', auto: true, empreinte: '', essai: 0, echecs: 0, dernier: null, signaler: '' }, o || {});
+  return Object.assign({ adresse: '', cle: '', lien: '', tableur: '', auto: true, empreinte: '', essai: 0, echecs: 0, dernier: null, signaler: '' }, o || {});
 }
 function progFixe(changement) {
   const o = Object.assign(progEtat(), changement);
@@ -15135,7 +15195,7 @@ async function progPoster(o, P) {
     const r = await fetch(o.adresse, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ cle: o.cle, pdf: b64(P.octets) }),
+      body: JSON.stringify({ cle: o.cle, pdf: b64(P.octets), lignes: P.lignes }),
       redirect: 'follow',
       credentials: 'omit',
       signal: D.signal
@@ -15159,7 +15219,8 @@ async function progPoster(o, P) {
   }
   if (!j || !j.ok) return { ok: false, erreur: (j && j.erreur) || 'refusé' };
   if (+j.taille !== P.octets.length) return { ok: false, erreur: 'taille reçue différente (' + j.taille + ' octets)' };
-  return { ok: true, taille: +j.taille, quand: j.quand };
+  /* `tableur` : réponse du script s'il écrit le tableau ('ok', 'erreur : …', 'non réglé') ; absent d'un ancien script */
+  return { ok: true, taille: +j.taille, quand: j.quand, tableur: typeof j.tableur === 'string' ? j.tableur : '' };
 }
 
 /** Envoie le PDF du programme. manuel : « Envoyer maintenant » (à toute heure, message à la fin). → résultat. */
@@ -15172,10 +15233,10 @@ async function envoyerProgramme(manuel) {
       t = progMaintenant().getTime();
     progFixe({ essai: t });
     const r = await progPoster(o, P);
-    const dernier = { quand: t, ok: r.ok, taille: P.octets.length, message: r.ok ? '' : r.erreur, manuel: !!manuel };
+    const dernier = { quand: t, ok: r.ok, taille: P.octets.length, message: r.ok ? '' : r.erreur, manuel: !!manuel, tableur: r.ok ? r.tableur || '' : '' };
     if (r.ok) {
       progFixe({ empreinte: P.empreinte, echecs: 0, dernier, signaler: '' });
-      socle.journal('programme partagé : envoyé', { taille: P.octets.length, empreinte: P.empreinte, par: manuel ? 'toi' : 'auto' });
+      socle.journal('programme partagé : envoyé', { taille: P.octets.length, lignes: P.lignes.length - 1, tableur: r.tableur || '(sans réponse)', empreinte: P.empreinte, par: manuel ? 'toi' : 'auto' });
     } else {
       const echecs = manuel ? progEtat().echecs : progEtat().echecs + 1;
       progFixe({ echecs, dernier });
@@ -15228,6 +15289,13 @@ async function telechargerProgramme() {
   const P = pdfProgramme();
   await telechargerDocx(P.octets, P.nom, 'application/pdf');
 }
+/** Ce que le script dit du tableau des professeurs, pour la ligne du dernier envoi (rien avec un ancien script ou sans
+ *  tableau réglé : le PDF seul). */
+function tableurTexte(t) {
+  if (!t || t === 'non réglé') return '.';
+  if (t === 'ok') return FINE + '; tableau des professeurs à jour.';
+  return FINE + '; tableau des professeurs' + NBSP + ': échec (' + t.replace(/^erreur\s*:\s*/, '') + ').';
+}
 function afficherProgramme() {
   const o = progEtat(),
     F = $('#progF');
@@ -15236,11 +15304,13 @@ function afficherProgramme() {
   for (const [id, k] of [
     ['#pgAdresse', 'adresse'],
     ['#pgCle', 'cle'],
-    ['#pgLien', 'lien']
+    ['#pgLien', 'lien'],
+    ['#pgTableur', 'tableur']
   ])
     if (document.activeElement !== $(id)) $(id).value = o[k];
   $('#pgAuto').checked = !!o.auto;
   $('#pgCopier').disabled = !o.lien;
+  $('#pgCopierTableur').disabled = !o.tableur;
   $('#pgEnvoyer').disabled = !progPret(o) || !!progEnCours;
   $('#pgEnvoyer').textContent = progEnCours ? 'Envoi…' : 'Envoyer maintenant';
   const d = o.dernier;
@@ -15251,7 +15321,7 @@ function afficherProgramme() {
       quandTexte(d.quand) +
       ', ' +
       tailleTexte(d.taille) +
-      (d.ok ? ', réussi.' : ', échec (' + d.message + ')' + (o.echecs > 1 ? ', ' + o.echecs + ' essais automatiques de suite.' : '.'));
+      (d.ok ? ', réussi' + tableurTexte(d.tableur) : ', échec (' + d.message + ')' + (o.echecs > 1 ? ', ' + o.echecs + ' essais automatiques de suite.' : '.'));
   $('#pgDernier').textContent = t;
   $('#pgDernier').classList.toggle('echec', !!d && !d.ok);
   let a = '';
@@ -15281,10 +15351,12 @@ function initProgramme() {
     ($(id).onchange = () => {
       const o = progFixe({ [k]: net($(id).value) });
       $('#pgCopier').disabled = !o.lien;
+      $('#pgCopierTableur').disabled = !o.tableur;
     });
   garder('#pgAdresse', 'adresse', v => v.trim());
   garder('#pgCle', 'cle', v => v.trim());
   garder('#pgLien', 'lien', v => v.trim());
+  garder('#pgTableur', 'tableur', v => v.trim());
   $('#pgAdresse').oninput = $('#pgCle').oninput = () => ($('#pgEnvoyer').disabled = !($('#pgAdresse').value.trim() && $('#pgCle').value.trim()));
   $('#pgAuto').onchange = () => {
     progFixe({ auto: $('#pgAuto').checked });
@@ -15292,11 +15364,13 @@ function initProgramme() {
     toast($('#pgAuto').checked ? 'Envoi automatique activé, aux heures de travail' : 'Envoi automatique arrêté');
     if ($('#pgAuto').checked) programmeAuto();
   };
-  $('#pgCopier').onclick = async () => {
-    const l = progEtat().lien;
+  const copierLien = (k, ok) => async () => {
+    const l = progEtat()[k];
     if (!l) return;
-    toast((await socle.copierRiche('<a href="' + esc(l) + '">' + esc(l) + '</a>', l)) ? 'Lien des professeurs copié' : 'Copie impossible');
+    toast((await socle.copierRiche('<a href="' + esc(l) + '">' + esc(l) + '</a>', l)) ? ok : 'Copie impossible');
   };
+  $('#pgCopier').onclick = copierLien('lien', 'Lien des professeurs copié');
+  $('#pgCopierTableur').onclick = copierLien('tableur', 'Lien du tableau copié');
   $('#pgPdf').onclick = $('#pgPdfPc').onclick = () => telechargerProgramme();
   $('#pgEnvoyer').onclick = async () => {
     /* les champs pas encore quittés comptent */
@@ -19188,6 +19262,15 @@ function initMail() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête (montrées une fois après une mise
    à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-04 10:00',
+    v: '0.100.37',
+    t: 'Un tableau pour les professeurs',
+    items: [
+      'Programme partagé : en plus du PDF, le même envoi peut remplir un tableau des professeurs, une ligne par date (date, jour, horaire, titre, sous-titre, lieu, état, élèves concernés, accompagnement, remarques, passée). Chacun y filtre et y trie ce qui l’intéresse, sans rien changer pour les autres.',
+      'À faire une fois : crée le tableau, règle le script et redéploie-le (marche à suivre : § 8 du fichier LISEZMOI du dossier docs/programme-partage), puis colle son lien dans le menu ⋯ › « Programme partagé… » › « Lien du tableau » (facultatif, pour le copier). Sans cela, rien ne change : le PDF part comme avant.'
+    ]
+  },
   {
     d: '2026-12-03 15:45',
     v: '0.99.36',
