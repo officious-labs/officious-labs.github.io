@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204220716">
+<meta name="officious-page" content="20261204222228">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -7912,6 +7912,155 @@ body:not(.mobile):not(.dateview) #list > .urglane {
 body:not(.mobile):not(.dateview) main > #inbox {
   order: -1;
 }
+
+/* ---- 3.31 : sommaire du téléphone (choix B de François) : titre de section collé, feuille du sommaire ---- */
+#msom {
+  display: none;
+}
+body.mobile #msom {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  max-width: 640px;
+  margin: 0 auto;
+  z-index: 5;
+  padding: 0 1rem;
+  background: var(--bg);
+  visibility: hidden;
+}
+body.mobile #msom.on {
+  visibility: visible;
+}
+#msom .msech {
+  cursor: var(--s-cur-pointer);
+}
+body.msom-on #ebande .efplus {
+  display: none;
+}
+#msom .car {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-left: 0.15rem;
+}
+#mSom {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 640px;
+  max-height: 75dvh;
+  margin: auto auto 0;
+  padding: 0 0 calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--panel, var(--bg));
+  color: var(--fg);
+  box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, 0.35);
+  overflow: auto;
+  animation: s-monte 0.22s ease-out;
+}
+#mSom::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+.msomhd {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem 0.5rem;
+  background: inherit;
+  font-size: 1.02rem;
+}
+.msomhd::before {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  left: 50%;
+  width: 2.4rem;
+  height: 4px;
+  margin-left: -1.2rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+#mSomX {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  padding: 0.2rem 0.4rem;
+}
+.msomhaut {
+  display: block;
+  width: calc(100% - 2rem);
+  margin: 0 1rem 0.3rem;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.msomi {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.3rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+}
+.msomi .dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.msomi .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msomi .al {
+  color: #c4524a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.msomi .n {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+  min-width: 1.6rem;
+  text-align: right;
+}
+.msomi.cur {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.msomi.bas {
+  font-weight: 500;
+  color: var(--muted);
+}
+.msomi.bas:first-of-type,
+.msomi:not(.bas) + .msomi.bas {
+  border-top: 1px solid var(--line);
+  margin-top: 0.3rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mSom {
+    animation: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -7969,6 +8118,8 @@ body:not(.mobile):not(.dateview) main > #inbox {
 <nav id="rubBar" aria-label="Aller à une rubrique" hidden></nav>
 <div class="banner" id="banner" hidden></div>
 <main id="main"><div id="inbox" hidden></div><div id="list"></div></main>
+<div id="msom" aria-label="Section en cours : toucher pour le sommaire"></div>
+<dialog id="mSom" aria-label="Sommaire"><div class="msomhd"><strong>Sommaire</strong><button type="button" id="mSomX" aria-label="Fermer">✕</button></div><button type="button" id="mSomHaut" class="msomhaut">↑ En haut, les échéances</button><div id="mSomL"></div></dialog>
 <div id="ebande" role="navigation" aria-label="Prochaines échéances" aria-hidden="true" hidden></div>
 <dialog id="echNew" class="s-plein"><form method="dialog" id="echForm">
   <div class="enhd"><strong>Nouvelle échéance</strong><button type="button" class="enx" aria-label="Fermer">✕</button></div>
@@ -22514,17 +22665,7 @@ function mFlashCard(id) {
 $('#mTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-rub]');
   if (!b) return;
-  const k = b.dataset.rub;
-  if (mState.closed[k]) {
-    mState.closed[k] = false;
-    mstore.set(MKEY + '-ui', mState);
-    mRender();
-  }
-  const s = [...document.querySelectorAll('#mList .msec')].find(x => x.dataset.key === k);
-  if (!s) return toast('Rien à afficher dans « ' + k + ' »');
-  const haut = $('#m .mh').offsetHeight + $('#mTabs').offsetHeight + 6;
-  scrollTo({ top: s.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
-  buzz('tick');
+  mAllerSection(b.dataset.rub); /* 3.31 : le même saut que le sommaire (titre sous l'échéance figée) */
 });
 /* ---------- notes de version ----------
    Une entrée par publication qui change quelque chose de visible. type 'web' (« Application web Chromium » = cette page, arrive toute seule ; v = « majeure.mineure.livraison », la livraison
@@ -22532,6 +22673,17 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-04 23:25',
+    type: 'web',
+    v: '3.31.37',
+    t: 'Le sommaire au téléphone',
+    items: [
+      'Téléphone\u00a0: quand tu descends, le titre de la rubrique où tu es («\u00a0● Commandes · 20\u00a0▾\u00a0») reste en haut, sous la prochaine échéance. En haut de l’écran, rien ne change.',
+      'Touche-le\u00a0: le sommaire s’ouvre depuis le bas, avec chaque section (Priorités, Notes, rubriques…), sa couleur et son nombre. Choisis-en une\u00a0: tu y es, et elle s’ouvre si elle était repliée. «\u00a0↑ En haut, les échéances\u00a0» te ramène en haut.',
+      'Les puces des rubriques, en haut, t’amènent au même endroit.'
+    ]
+  },
   {
     d: '2026-12-04 22:56',
     type: 'web',
@@ -28026,6 +28178,7 @@ function placerBande() {
     b.setAttribute('aria-hidden', on ? 'false' : 'true');
   }
   document.documentElement.style.setProperty('--rh', (on ? b.offsetHeight : 0) + 'px');
+  if (MOBILE && typeof placerSommaire === 'function') placerSommaire(); /* 3.31 : le titre de section collé dessous */
 }
 addEventListener(
   'scroll',
@@ -29080,6 +29233,123 @@ function pageArchivePdf(annee, entrees) {
   }
   return { titre: 'Suivi tâches et régie ' + annee, colonneChiffres: 0.42, blocs };
 }
+/* ---------- sommaire du téléphone (3.31, choix B de François, 04/12/2026) ----------
+   En haut de l'écran, rien ne change (les puces des rubriques). En descendant, le titre de la section où l'on est
+   (« ● Commandes · 30 ») reste collé sous l'échéance figée : c'est une copie de son vrai titre, posée là où il arrive,
+   comme la ligne de l'échéance (la relève ne se voit pas). Le toucher ouvre une feuille depuis le bas, le sommaire :
+   chaque section avec sa couleur et son nombre ; on choisit, on y est (une section repliée s'ouvre).
+   La barre du haut du téléphone défile avec la page (François, 04/12) : les lignes collées se posent tout en haut. */
+
+/** Haut de la zone libre sous les lignes collées d'en haut (barre du haut si visible, échéance figée si là). */
+function mHautColle() {
+  const b = $('#ebande');
+  return hautEntete() + (b && !b.hidden && b.classList.contains('on') ? b.offsetHeight : 0);
+}
+/** Les sections du téléphone, dans l'ordre de l'écran. */
+function mSections() {
+  return [...document.querySelectorAll('#mList .msec')];
+}
+/** La section où l'on est : la dernière dont le titre est passé sous la ligne. */
+function mSectionCourante(ligne) {
+  let cur = null;
+  for (const s of mSections()) {
+    const h = s.querySelector('.msechw');
+    if (h && h.getBoundingClientRect().top <= ligne + 0.5) cur = s;
+    else break;
+  }
+  return cur;
+}
+function placerSommaire() {
+  const t = $('#msom');
+  if (!t || !MOBILE) return;
+  const ligne = mHautColle(),
+    s = $('#m').hidden || seedShown ? null : mSectionCourante(ligne);
+  document.body.classList.toggle('msom-on', !!s); /* la languette « +N ▴ » de l'échéance se retire : elle chevaucherait */
+  if (!s) {
+    t.classList.remove('on');
+    return;
+  }
+  const h = s.querySelector('.msech'),
+    key = s.dataset.key,
+    n = h.querySelector('.n').textContent,
+    al = h.querySelector('.al').textContent,
+    sig = key + '|' + n + '|' + al + '|' + h.querySelector('.nm').innerHTML;
+  if (t._sig !== sig) {
+    t._sig = sig;
+    t.dataset.key = key;
+    t.innerHTML =
+      '<button type="button" class="msech" title="Sommaire" aria-haspopup="dialog"><span class="dot"></span><span class="nm">' +
+      h.querySelector('.nm').innerHTML +
+      '</span><span class="al">' +
+      escHtml(al) +
+      '</span><span class="n">' +
+      escHtml(n) +
+      '</span><span class="car">▾</span></button>';
+  }
+  t.style.setProperty('--c', getComputedStyle(s).getPropertyValue('--c'));
+  t.style.top = ligne + 'px';
+  t.classList.add('on');
+}
+/** Aller à une section : elle s'ouvre si elle était repliée, et son titre vient sous les lignes collées. */
+function mAllerSection(k) {
+  if (mState.closed[k]) {
+    mState.closed[k] = false;
+    mstore.set(MKEY + '-ui', mState);
+    mRender();
+  }
+  const s = mSections().find(x => x.dataset.key === k);
+  if (!s) return toast('Rien à afficher dans « ' + k + ' »');
+  /* une fois descendu, la barre du haut est partie ; l'échéance figée reste (si elle existe) */
+  const haut = typeof prochainJalon === 'function' && prochainJalon() && !$('#mRadar').hidden ? bandeHaut() : 0;
+  scrollTo({ top: Math.max(0, s.getBoundingClientRect().top + scrollY - haut), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  buzz('tick');
+}
+function ouvrirSommaire() {
+  const d = $('#mSom');
+  if (!d) return;
+  const cur = ($('#msom') || {}).dataset?.key,
+    L = $('#mSomL');
+  L.innerHTML = '';
+  for (const s of mSections()) {
+    const h = s.querySelector('.msech'),
+      b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'msomi' + (s.dataset.key === cur ? ' cur' : '') + (s.classList.contains('mhistsec') ? ' bas' : '');
+    b.dataset.key = s.dataset.key;
+    b.style.setProperty('--c', getComputedStyle(s).getPropertyValue('--c'));
+    b.innerHTML =
+      '<span class="dot"></span><span class="nm">' +
+      h.querySelector('.nm').innerHTML +
+      '</span><span class="al">' +
+      escHtml(h.querySelector('.al').textContent) +
+      '</span><span class="n">' +
+      escHtml(h.querySelector('.n').textContent) +
+      '</span>';
+    L.append(b);
+  }
+  $('#mSomHaut').textContent = $('#mRadar').hidden ? '↑ En haut de la page' : '↑ En haut, les échéances';
+  d.showModal();
+  const c = L.querySelector('.cur');
+  if (c) c.scrollIntoView({ block: 'nearest' });
+  buzz('tick');
+}
+(function () {
+  const t = $('#msom'),
+    d = $('#mSom');
+  if (!t || !d) return;
+  t.addEventListener('click', ouvrirSommaire);
+  $('#mSomL').addEventListener('click', e => {
+    const b = e.target.closest('.msomi');
+    if (!b) return;
+    d.close();
+    mAllerSection(b.dataset.key);
+  });
+  $('#mSomHaut').addEventListener('click', () => {
+    d.close();
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  $('#mSomX').addEventListener('click', () => d.close());
+})();
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
    Tâches lui décrit son métier par cet adaptateur : ses données (items, done, settings, notes, trash), leur format
