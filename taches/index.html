@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261203145319">
+<meta name="officious-page" content="20261204113050">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -7571,6 +7571,26 @@ sup {
 }
 #nEd > div {
   scroll-margin-bottom: 3.6rem;
+}
+
+/* 3.28 (François : « mettre les tâches prioritaires avant les notes ») : au PC, hors vue par échéance, la rangée
+   « Priorités » passe au-dessus du bandeau des notes à trier. Ordre d'affichage seulement : #inbox reste hors de #list
+   (ses gestes ne passent pas par ceux de la liste) ; #list s'efface de la mise en page (display: contents). */
+body:not(.mobile):not(.dateview) main {
+  display: flex;
+  flex-direction: column;
+}
+body:not(.mobile):not(.dateview) #list {
+  display: contents;
+}
+body:not(.mobile):not(.dateview) #list > .colheads {
+  order: -3;
+}
+body:not(.mobile):not(.dateview) #list > .urglane {
+  order: -2;
+}
+body:not(.mobile):not(.dateview) main > #inbox {
+  order: -1;
 }
 </style>
 </head>
@@ -21728,10 +21748,12 @@ function mRender() {
           }))
     );
   }
-  /* tout sur un seul écran : notes, puis rubriques (à faire, puis faites en grisé), puis « En attente » */
+  /* tout sur un seul écran : priorités et « À relancer », puis notes (3.28, François : les priorités avant les notes),
+     puis rubriques (à faire, puis faites en grisé), puis « En attente » */
   const nv = sortedNotes().filter(noteVisible); /* recherche (3.7) */
+  let secNotes = null;
   if (nv.length && !filter) {
-    list.append(
+    secNotes = (
       mSection(
         '#notes',
         'Notes',
@@ -21831,6 +21853,7 @@ function mRender() {
   });
   /* par échéance : une section par bande, chaque tâche avec sa rubrique ; l'historique et la corbeille restent en bas */
   if (dateView()) {
+    if (secNotes) list.append(secNotes); /* par échéance : pas de section « Priorités », les notes restent en tête */
     const by = bandTops();
     let sh = 0;
     for (const [k, l, c] of BANDS) {
@@ -21891,6 +21914,7 @@ function mRender() {
       )
     );
   }
+  if (secNotes) list.append(secNotes);
   for (const g of groups) {
     if (urgTop()) g.todo = g.todo.filter(i => !inPrioRow(items[i]));
     if (ordre() !== 'main') g.todo = sortIdx(g.todo, (it, i) => ordreKey(it, i, urgKey(it)));
@@ -22170,6 +22194,16 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-04 13:00',
+    type: 'web',
+    v: '3.28.33',
+    t: 'Les priorités avant les notes',
+    items: [
+      'Les tâches prioritaires passent avant les notes\u00a0: au téléphone, «\u00a0Priorités\u00a0» et «\u00a0À relancer\u00a0» viennent en tête, les notes juste après\u00a0; au PC, la rangée «\u00a0Priorités\u00a0» est au-dessus du bandeau des notes à trier. Dans la vue par échéance, rien ne change.',
+      'Téléphone, dans une note\u00a0: quand tu écris dans une liste, les flèches ⇤ ⇥ se posent juste au-dessus de la barre du bas, et ne cachent plus le bouton ✓ qui valide la note.'
+    ]
+  },
   {
     d: '2026-12-03 16:10',
     type: 'web',
@@ -26431,7 +26465,13 @@ function mEdRetraitEtat() {
     bas = v ? v.offsetTop + v.height : innerHeight,
     g = v ? v.offsetLeft : 0,
     w = v ? v.width : innerWidth;
-  bar.style.top = Math.max(0, bas - bar.offsetHeight) + 'px';
+  /* 3.28 (François : les deux flèches cachaient le bouton qui valide la note) : juste au-dessus de la barre du bas de
+     la note (✓, 🗑…) quand elle est visible au-dessus du clavier ; sinon, au bas de la zone visible comme avant */
+  const nb = $('#mNote .nbar'),
+    r = nb && nb.getBoundingClientRect(),
+    haut = v ? v.offsetTop : 0,
+    pied = r && r.height && r.top >= haut && r.top < bas ? r.top : bas;
+  bar.style.top = Math.max(0, pied - bar.offsetHeight) + 'px';
   bar.style.left = g + 'px';
   bar.style.width = w + 'px';
 }
