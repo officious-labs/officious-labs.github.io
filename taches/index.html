@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204200803">
+<meta name="officious-page" content="20261204220716">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -6506,7 +6506,7 @@ body.mobile .etk {
   position: fixed;
   left: 0;
   right: 0;
-  z-index: 4;
+  z-index: 5; /* 3.30.36 : au-dessus des barres collées (rubriques du téléphone, z-index 4, qui passaient dessus) ; sous l'en-tête (5, plus loin dans la page) */
   padding: 0 1rem;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
@@ -17781,6 +17781,8 @@ function ctxBuild(entries, x, y, parent) {
     h = m.offsetHeight;
   m.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + 'px';
   m.style.top = Math.max(6, y + h > innerHeight - 6 ? (parent ? innerHeight - h - 6 : y - h) : y) + 'px';
+  m._ouvert = Date.now(); /* 3.30.36 : heure et position de la page à l'ouverture (écouteur « scroll » plus bas) */
+  m._y = scrollY;
   return m;
 }
 function ctxOpen(entries, x, y) {
@@ -17813,8 +17815,12 @@ window.addEventListener('resize', ctxClose);
 document.addEventListener(
   'scroll',
   e => {
-    /* (un défilement encore en cours au moment où le menu s'ouvre ne le referme pas) */
-    if (ctxEl && ctxEl._t && Date.now() - ctxEl._t < 400) return;
+    /* un défilement fait juste avant l'ouverture (le clic qui amène la ligne à l'écran) ne le referme pas : son événement
+       peut arriver après l'ouverture. Délai de grâce de 400 ms, et, 3.30.36, la page qui n'a pas bougé depuis
+       l'ouverture (sous charge, l'événement arrivait après le délai). L'heure était dans ctxEl._t, posée seulement par
+       le volet ; le menu du clic droit n'en avait pas (et _t sert aussi de minuterie aux sous-menus) : _ouvert, pour
+       tous les menus, dans ctxBuild. */
+    if (ctxEl && ((ctxEl._ouvert && Date.now() - ctxEl._ouvert < 400) || ((e.target === document || e.target === document.documentElement) && scrollY === ctxEl._y))) return;
     if (!(e.target.closest && e.target.closest('.cmenu'))) ctxClose();
   },
   true
@@ -19977,7 +19983,6 @@ function qaddAct(b) {
       r.bottom + 4,
       null
     );
-    ctxEl._t = Date.now();
   }
 }
 list.addEventListener('focusin', e => {
@@ -22527,6 +22532,13 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-04 22:56',
+    type: 'web',
+    v: '3.30.36',
+    t: 'Correction au téléphone',
+    items: ['Téléphone\u00a0: en faisant défiler, les puces des rubriques passaient par-dessus la prochaine échéance figée en haut. Elles passent maintenant dessous.']
+  },
   {
     d: '2026-12-04 21:11',
     type: 'web',
