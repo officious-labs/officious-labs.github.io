@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204113050">
+<meta name="officious-page" content="20261204134157">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -6294,22 +6294,15 @@ body.mobile #rubBar {
 /* ---- échéances (3.4) : radar, repères de la vue par échéance ---- */
 #radar,
 #mRadar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.4rem;
-  padding: 0.3rem 1rem;
+  display: block;
+  padding: 0.35rem 1rem 0.5rem;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   font-size: 0.8rem;
 }
-#radar {
-  position: sticky;
-  top: var(--hh, 2.6rem);
-  z-index: 4;
-}
+/* 3.29 : le bloc n'est plus collé ; la bande #ebande prend le relais quand il sort de l'écran */
 #mRadar {
-  padding: 0.4rem 0.6rem;
+  padding: 0.35rem 0.8rem 0.5rem;
   font-size: 0.85rem;
 }
 #radar[hidden],
@@ -6320,45 +6313,263 @@ body.mobile #radar {
 #radar .rtit,
 #mRadar .rtit {
   font-size: 0.95rem;
-}
-.rj {
-  --j: #8a8f98;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--j) 45%, transparent);
-  border-left: 4px solid var(--j);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--j) 8%, var(--bg));
-  color: var(--fg);
-  font: inherit;
-  cursor: var(--s-cur-pointer);
-  white-space: nowrap;
+  color: var(--accent);
 }
-.rj b {
-  color: var(--j);
-}
-.rj .jd,
-.rj .jc {
+.ech-t {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.9rem;
   color: var(--muted);
 }
-.rj .jc {
-  font-style: italic;
+.ech-t .esp {
+  flex: 1;
 }
-.rj.proche,
+.erow,
+.ept,
+.jsep {
+  --j: #8a8f98;
+}
+.erow.proche,
+.ept.proche,
 .jsep.proche {
   --j: #c48a2a;
 }
-.rj.imminent,
+.erow.imminent,
+.ept.imminent,
 .jsep.imminent,
-.rj.passe,
+.erow.passe,
+.ept.passe,
 .jsep.passe {
   --j: #c4524a;
 }
-.rj.imminent {
-  background: color-mix(in srgb, var(--j) 16%, var(--bg));
+/* une ligne par échéance (maquette B) : tuile de calendrier, intitulé et prochaine étape, J-n en gros à droite */
+.erow {
+  display: grid;
+  grid-template-columns: 2.9rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 3.4rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: var(--s-cur-pointer);
 }
+.ech-t + .efr + .erow,
+.ech-t + .erow {
+  border-top: 0;
+}
+.erow:hover {
+  background: color-mix(in srgb, var(--j) 6%, transparent);
+}
+.etuile {
+  width: 2.9rem;
+  height: 2.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--j) 13%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--j) 45%, transparent);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  line-height: 1;
+}
+.etuile b {
+  font-size: 1.12rem;
+  color: var(--j);
+}
+.etuile small {
+  font-size: 0.66rem;
+  color: var(--muted);
+  margin-top: 0.18rem;
+}
+.etxt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.eti {
+  font-weight: 600;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.est {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erow .jc {
+  font-style: italic;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.78rem;
+  margin-left: 0.3rem;
+}
+.ecd {
+  font-weight: 700;
+  font-size: 1.06rem;
+  color: var(--j);
+  white-space: nowrap;
+  text-align: right;
+}
+.ecd.mot {
+  font-size: 0.9rem;
+}
+body.mobile .eti {
+  white-space: normal;
+  line-height: 1.25;
+}
+/* la frise des 60 jours (maquette C) */
+.efr {
+  position: relative;
+  height: 3.6rem;
+  margin: 0.15rem 0.9rem 0.35rem;
+}
+body.mobile .efr {
+  height: 2.2rem;
+  margin: 0.1rem 0.6rem 0.25rem;
+}
+.eax {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2.2rem;
+  border-top: 1px solid var(--line);
+}
+.ez7 {
+  position: absolute;
+  left: 0;
+  top: 1.75rem;
+  height: 0.9rem;
+  background: #c4524a22;
+  border-radius: 3px;
+}
+.etk {
+  position: absolute;
+  top: 2.6rem;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.etk:first-of-type {
+  transform: none;
+}
+.ept {
+  position: absolute;
+  top: 1.82rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: -0.375rem;
+  border-radius: 50%;
+  background: var(--j);
+  box-shadow: 0 0 0 2px var(--panel);
+  cursor: var(--s-cur-pointer);
+}
+.elb {
+  position: absolute;
+  top: 0.85rem;
+  transform: translateX(-50%);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  color: var(--fg);
+  pointer-events: none;
+}
+.elb.haut {
+  top: 0;
+}
+.elb.gauche {
+  transform: translateX(-0.375rem);
+}
+.elb.droite {
+  transform: translateX(calc(-100% + 0.375rem));
+}
+body.mobile .eax {
+  top: 0.9rem;
+}
+body.mobile .ez7 {
+  top: 0.45rem;
+}
+body.mobile .ept {
+  top: 0.52rem;
+}
+body.mobile .etk {
+  top: 1.2rem;
+}
+/* la bande collée (Q2) : les trois prochaines dates, quand le bloc est sorti de l'écran */
+#ebande {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: 0.1rem 1rem 0.3rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.35);
+  font-size: 0.8rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  visibility: hidden;
+  transform: translateY(-0.6rem);
+  opacity: 0;
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.18s ease-out,
+    visibility 0s linear 0.18s;
+}
+#ebande.on {
+  visibility: visible;
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.18s ease-out;
+}
+#ebande[hidden] {
+  display: none;
+}
+body.mobile #ebande {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 0.8rem 0.25rem;
+  font-size: 0.85rem;
+}
+#ebande .erow {
+  min-height: 2.5rem;
+  padding: 0.2rem 0.2rem;
+  grid-template-columns: 2.3rem minmax(0, 1fr) auto;
+}
+#ebande .erow:first-child {
+  border-top: 0;
+}
+#ebande .etuile {
+  width: 2.3rem;
+  height: 2.05rem;
+}
+#ebande .etuile b {
+  font-size: 0.92rem;
+}
+#ebande .etuile small {
+  font-size: 0.6rem;
+  margin-top: 0.08rem;
+}
+#ebande .eti {
+  white-space: nowrap;
+}
+#ebande .ecd {
+  font-size: 0.95rem;
+}
+.eplus,
 .rplus,
 .rajout {
   font: inherit;
@@ -6369,8 +6580,237 @@ body.mobile #radar {
   color: var(--muted);
   cursor: var(--s-cur-pointer);
 }
-.rajout {
+.eplus,
+.rplus {
+  border: 0;
+  color: var(--accent);
+  padding: 0.3rem 0.2rem 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ebande,
+  #ebande.on {
+    transition: none;
+  }
+}
+/* création d'une échéance (maquette E) : la date en évidence, obligatoire */
+#echNew {
+  width: min(440px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--fg);
+  padding: 1rem 1.2rem 1.1rem;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+}
+#echNew::backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+#echForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.enhd {
+  display: flex;
+  align-items: center;
+  font-size: 1.05rem;
+  margin-bottom: 0.4rem;
+}
+.enx {
   margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  padding: 0.2rem 0.4rem;
+  cursor: var(--s-cur-pointer);
+}
+body:not(.mobile) .enx {
+  display: none;
+}
+.efld {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.5rem 0 0.25rem;
+}
+#echQuoi {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.equand {
+  margin-top: 0.8rem;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  padding: 0.6rem 0.75rem 0.7rem;
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+}
+.elab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 650;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+#echChoisi {
+  font-weight: 600;
+  color: var(--fg);
+}
+#echChoisi.vide {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.emhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  font-size: 0.85rem;
+}
+.emhd b {
+  font-weight: 600;
+}
+.emhd button {
+  border: 0;
+  background: none;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0.15rem 0.6rem;
+  color: var(--accent);
+  cursor: var(--s-cur-pointer);
+}
+.emhd button:disabled {
+  opacity: 0.25;
+  cursor: var(--s-cur-default);
+}
+.emg {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-top: 0.3rem;
+  text-align: center;
+  font-size: 0.82rem;
+}
+.emg i {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.emg button {
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  cursor: var(--s-cur-pointer);
+}
+.emg button:hover:not(:disabled):not(.on) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.emg button.we {
+  color: var(--muted);
+}
+.emg button.auj {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.emg button.on {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 650;
+}
+.emg button:disabled {
+  opacity: 0.3;
+  cursor: var(--s-cur-default);
+}
+.echips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.echips button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font: inherit;
+  font-size: 0.8rem;
+  background: var(--panel);
+  color: var(--fg);
+  cursor: var(--s-cur-pointer);
+}
+.ebtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.ebtns button {
+  font: inherit;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  cursor: var(--s-cur-pointer);
+}
+.ebtns .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.ebtns .primary:disabled {
+  opacity: 0.4;
+  cursor: var(--s-cur-default);
+}
+/* téléphone : plein écran, la date d'abord, « Créer » en bas à portée du pouce */
+body.mobile #echNew {
+  box-sizing: border-box;
+  padding: 0.7rem 1rem 1rem;
+}
+body.mobile .enhd {
+  order: 0;
+  margin: -0.7rem -1rem 0.6rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+body.mobile .equand {
+  order: 1;
+  margin-top: 0;
+}
+body.mobile .emg button {
+  height: 2.6rem;
+  font-size: 0.95rem;
+}
+body.mobile .efld {
+  order: 2;
+  margin-top: 0.9rem;
+}
+body.mobile #echQuoi {
+  order: 3;
+  font-size: 1.05rem;
+}
+body.mobile .ebtns {
+  order: 4;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+body.mobile .enann {
+  display: none;
+}
+body.mobile .ebtns .primary {
+  flex: 1;
+  padding: 0.85rem;
+  font-size: 1rem;
 }
 .rvide {
   color: var(--muted);
@@ -7640,7 +8080,7 @@ body:not(.mobile):not(.dateview) main > #inbox {
     <li>Glisser un e-mail, une pièce jointe d’e-mail, un lien ou du texte : sur une tâche, il s’y ajoute ; ailleurs, il crée une tâche (dans la case visée, sinon « À faire » de la rubrique, sinon « Hors rubrique »)</li>
     <li>Coller la réponse JSON de l’Afficheur Graph (tâches To Do) dans une tâche, par exemple après Alt+T : importe les tâches non terminées</li>
     <li><kbd>Retour arrière</kbd> en début de ligne : décaler, fusionner ou supprimer</li>
-    <li><strong>Échéances</strong> (rubrique « Échéances », ou « + Échéance » dans le radar en haut) : une date à ne pas manquer, écrite à la fin de l’intitulé (« Conseil d’établissement 12/3 ») ; ses étapes en sous-tâches avec « J-30 » prennent leur date et suivent si l’échéance bouge. Le radar montre celles des 60 prochains jours ; dans la vue par échéance, ce sont des lignes de repère</li>
+    <li><strong>Échéances</strong> (rubrique « Échéances ») : une date à ne pas manquer. « + Échéance », en haut, ouvre une fenêtre où la date est obligatoire ; une date écrite à la fin de l’intitulé (« Conseil d’établissement 12/3 ») est prise aussi ; ses étapes en sous-tâches avec « J-30 » prennent leur date et suivent si l’échéance bouge. Le bloc du haut montre celles des 60 prochains jours, une par ligne, avec leur frise ; en faisant défiler, une bande garde les trois prochaines ; dans la vue par échéance, ce sont des lignes de repère</li>
     <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> annuler / rétablir</li>
     <li>Coller plusieurs lignes : import (titres <kbd>#</kbd>, puces <kbd>-</kbd>, lignes <kbd>&gt;</kbd> = commentaire de la tâche au-dessus)</li>
   </ul>
@@ -7649,6 +8089,19 @@ body:not(.mobile):not(.dateview) main > #inbox {
 <nav id="rubBar" aria-label="Aller à une rubrique" hidden></nav>
 <div class="banner" id="banner" hidden></div>
 <main id="main"><div id="inbox" hidden></div><div id="list"></div></main>
+<div id="ebande" role="navigation" aria-label="Prochaines échéances" aria-hidden="true" hidden></div>
+<dialog id="echNew" class="s-plein"><form method="dialog" id="echForm">
+  <div class="enhd"><strong>Nouvelle échéance</strong><button type="button" class="enx" aria-label="Fermer">✕</button></div>
+  <label class="efld" for="echQuoi">Quoi ?</label>
+  <input id="echQuoi" autocomplete="off" placeholder="Conseil d’établissement" enterkeyhint="done">
+  <div class="equand" id="echQuand">
+    <div class="elab">Quand ? <span id="echChoisi" class="vide">obligatoire</span></div>
+    <div class="emhd"><button type="button" id="echPrec" aria-label="Mois précédent">‹</button><b id="echMoisT"></b><button type="button" id="echSuiv" aria-label="Mois suivant">›</button></div>
+    <div class="emg" id="echGrille"></div>
+    <div class="echips"><button type="button" data-plus="1">dans 1 mois</button><button type="button" data-plus="3">dans 3 mois</button></div>
+  </div>
+  <div class="ebtns"><button type="button" class="enann">Annuler</button><button type="submit" class="primary" id="echOk" disabled>Créer l’échéance</button></div>
+</form></dialog>
 <div id="m" hidden>
   <div class="mh">
     <div class="mtitle"><strong>Tâches</strong><span id="mInfo"></span></div>
@@ -7665,7 +8118,7 @@ body:not(.mobile):not(.dateview) main > #inbox {
   <nav class="mtabs" id="mTabs"></nav>
   <div id="mList"></div>
   <button class="fab" id="mAdd" title="Nouveau" aria-label="Nouveau"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-  <div id="mFabMenu" hidden><button type="button" class="fabo" id="mFabSec"><span>Nouvelle rubrique</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="10" r="2.6" fill="currentColor" stroke="none"/><path d="M11.5 10h9"/><path d="M3.5 16.5h17"/></svg></i></button><button type="button" class="fabo" id="mFabNote"><span>Nouvelle note</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h15v9.5l-5.5 5.5H4.5z"/><path d="M14 19.5V14h5.5"/><path d="M8 9h8M8 12.5h4"/></svg></i></button><button type="button" class="fabo" id="mFabTask"><span>Nouvelle tâche</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg></i></button></div>
+  <div id="mFabMenu" hidden><button type="button" class="fabo" id="mFabSec"><span>Nouvelle rubrique</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="10" r="2.6" fill="currentColor" stroke="none"/><path d="M11.5 10h9"/><path d="M3.5 16.5h17"/></svg></i></button><button type="button" class="fabo" id="mFabEch"><span>Nouvelle échéance</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2v3.6M10.2 15h3.6"/></svg></i></button><button type="button" class="fabo" id="mFabNote"><span>Nouvelle note</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h15v9.5l-5.5 5.5H4.5z"/><path d="M14 19.5V14h5.5"/><path d="M8 9h8M8 12.5h4"/></svg></i></button><button type="button" class="fabo" id="mFabTask"><span>Nouvelle tâche</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg></i></button></div>
   <dialog id="mSecNew"><form method="dialog" id="mSecForm"><h3>Nouvelle rubrique</h3><input id="mSecName" placeholder="Nom de la rubrique" autocomplete="off"><div class="mrb"><button type="button" id="mSecCancel">Annuler</button><button type="submit" class="primary">Créer</button></div></form></dialog>
   <dialog id="mSheet" class="s-plein">
     <form method="dialog" id="mForm">
@@ -14529,7 +14982,7 @@ if (window.ResizeObserver && $('header'))
 function allerRubrique(id) {
   const s = $('#list .section[data-sec="' + id + '"]');
   if (!s) return;
-  const haut = $('header').offsetHeight + ($('#radar').hidden ? 0 : $('#radar').offsetHeight) + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 8;
+  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 8;
   scrollTo({ top: s.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
   s.classList.remove('rubflash');
   void s.offsetWidth;
@@ -14541,7 +14994,7 @@ $('#rubBar').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.sec === '!notes') {
     const ib = $('#inbox');
-    if (ib) scrollTo({ top: ib.getBoundingClientRect().top + scrollY - $('header').offsetHeight - ($('#radar').hidden ? 0 : $('#radar').offsetHeight) - rubBarHaut() - 8, behavior: 'smooth' });
+    if (ib) scrollTo({ top: ib.getBoundingClientRect().top + scrollY - $('header').offsetHeight - bandeHaut() - rubBarHaut() - 8, behavior: 'smooth' });
     return;
   }
   allerRubrique(b.dataset.sec);
@@ -22195,6 +22648,17 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-04 14:42',
+    type: 'web',
+    v: '3.29.34',
+    t: 'Échéances repensées',
+    items: [
+      'En haut, une échéance par ligne : une petite page de calendrier à gauche, l’intitulé et sa prochaine étape, le compte à rebours en gros à droite (en jours ouvrés). Au-dessus, la frise des 60 prochains jours montre si les échéances se tassent la même semaine. Le radar est devenu le titre du bloc : il ne décale plus la première.',
+      'Quand tu fais défiler, une bande reste sous l’en-tête avec les trois prochaines dates ; « Afficher plus » les montre toutes. Toucher une ligne mène à l’échéance (au téléphone, sa fiche).',
+      'Nouvelle échéance : « + Échéance » au PC, « Nouvelle échéance » dans le menu + au téléphone. Une fenêtre où la date est obligatoire : tu la choisis dans le mois, et « Créer l’échéance » reste grisé tant qu’il n’y en a pas. Une date tapée à la fin de l’intitulé (« Conseil 12/3 ») est prise toute seule. Les étapes s’ajoutent ensuite en sous-tâches, avec « J-30 », comme avant.'
+    ]
+  },
+  {
     d: '2026-12-04 13:00',
     type: 'web',
     v: '3.28.33',
@@ -27204,6 +27668,11 @@ function mFabToggle(open) {
     });
   }
 }
+$('#mFabEch').onclick = e => {
+  e.stopPropagation();
+  mFabToggle(false);
+  ouvrirNouvelleEcheance();
+};
 $('#mFabNote').onclick = e => {
   e.stopPropagation();
   mFabToggle(false);
@@ -27509,7 +27978,11 @@ function echeancesTick() {
   return did;
 }
 
-/* ---- le radar ---- */
+/* ---- le bloc des échéances (3.29, maquettes B + C choisies par François le 04/12/2026) ----
+   En haut de la liste, sans être collé : le titre (icône du radar, « + Échéance » au PC), la frise des 60 jours, puis
+   une ligne par échéance (tuile de calendrier, intitulé et prochaine étape, J-n en jours travaillés).
+   Quand ce bloc est sorti de l'écran, une bande posée par-dessus la page (fixe : elle ne décale rien) reprend les trois
+   prochaines dates, avec « Afficher plus ». Deux éléments plutôt qu'un bloc qui rétrécit : sinon la page saute. */
 function compteARebours(iso) {
   const n = daysTo(iso);
   return n < 0 ? 'passée' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : jMoins(iso) || shortDate(iso);
@@ -27525,6 +27998,57 @@ function prochaineEtape(it) {
     .filter(s => s.kind === 't' && !s.checked && s.due && s.text.trim())
     .sort((a, b) => (a.due < b.due ? -1 : 1))[0];
 }
+const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS_C = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+let bandeTout = false;
+function infobulleJalon(it, e) {
+  return (
+    fmtDate(it.due) +
+    (daysTo(it.due) > 1 ? ' · ' + jExplique(it.due) : '') +
+    (it.state === 'attente' ? ' (à confirmer)' : '') +
+    (e ? '\nProchaine étape : ' + plainFmt(e.text) + ' (' + shortDate(e.due) + ')' : '')
+  );
+}
+/** Une ligne : tuile (jour, mois), intitulé et seconde ligne, compte à rebours. serre : la bande, une seule ligne. */
+function ligneJalon(it, serre) {
+  const d = new Date(it.due + 'T12:00'),
+    e = prochaineEtape(it),
+    c = compteARebours(it.due),
+    sous = e ? 'Prochaine étape : ' + plainFmt(e.text) + ', ' + shortDate(e.due) : JOURS_C[d.getDay()] + ' ' + shortDate(it.due);
+  return (
+    '<button type="button" class="erow ' + classeRadar(it.due) + '" data-id="' + it.id + '" title="' + escHtml(infobulleJalon(it, e)) + '">' +
+    '<span class="etuile"><b>' + d.getDate() + '</b><small>' + MOIS_C[d.getMonth()] + '</small></span>' +
+    '<span class="etxt"><span class="eti">' + escHtml(plainFmt(it.text)) + (it.state === 'attente' ? ' <span class="jc">à confirmer</span>' : '') + '</span>' +
+    (serre ? '' : '<span class="est">' + escHtml(sous) + '</span>') +
+    '</span>' +
+    '<b class="ecd' + (/^J-/.test(c) ? '' : ' mot') + '">' + escHtml(c) + '</b></button>'
+  );
+}
+/** La frise : d'aujourd'hui à J+60 ; zone rouge = jours encore « imminents » (même règle que la couleur). */
+function friseJalons(L) {
+  const t = todayISO(),
+    x = n => ((Math.max(0, Math.min(RADAR_JOURS, n)) / RADAR_JOURS) * 100).toFixed(2) + '%';
+  let z = 0;
+  while (z < RADAR_JOURS && joursUrg(addDays(t, z + 1)) <= 7) z++;
+  let h = '<div class="efr" aria-hidden="true"><div class="eax"></div><div class="ez7" style="width:' + x(z + 0.5) + '"></div>';
+  h += '<span class="etk" style="left:0">auj.</span>';
+  for (let n = 1; n <= RADAR_JOURS; n++) {
+    const iso = addDays(t, n);
+    if (iso.slice(8) !== '01' || n < 5 || n > RADAR_JOURS - 4) continue;
+    const m = +iso.slice(5, 7) - 1;
+    h += '<span class="etk" style="left:' + x(n) + '">1er ' + MOIS_C[m] + '</span>';
+  }
+  L.forEach((it, k) => {
+    const n = daysTo(it.due);
+    h +=
+      '<span class="ept ' + classeRadar(it.due) + '" data-id="' + it.id + '" style="left:' + x(n) + '" title="' + escHtml(plainFmt(it.text) + ' · ' + shortDate(it.due) + ' · ' + compteARebours(it.due)) + '"></span>';
+    if (!MOBILE) {
+      const mot = plainFmt(it.text).split(/\s+/)[0] || '';
+      h += '<span class="elb' + (k % 2 ? ' haut' : '') + (n < 3 ? ' gauche' : n > RADAR_JOURS - 3 ? ' droite' : '') + '" style="left:' + x(n) + '">' + escHtml(mot) + '</span>';
+    }
+  });
+  return h + '</div>';
+}
 function renderRadar() {
   const el = $(MOBILE ? '#mRadar' : '#radar');
   if (!el) return;
@@ -27535,30 +28059,16 @@ function renderRadar() {
   el.hidden = seedShown || (MOBILE ? !L.length : false);
   if (!el.hidden) {
     const h = [];
-    h.push('<span class="rtit' + (MOBILE ? '' : ' tour') + '" title="Échéances à moins de ' + RADAR_JOURS + ' jours (rubrique « ' + RUB_ECH + ' »)">' + ICONE_RADAR + '</span>');
-    for (const it of vus) {
-      const e = prochaineEtape(it);
-      h.push(
-        '<button type="button" class="rj ' +
-          classeRadar(it.due) +
-          '" data-id="' +
-          it.id +
-          '" title="' +
-          escHtml(fmtDate(it.due) + (daysTo(it.due) > 1 ? ' · ' + jExplique(it.due) : '') + (it.state === 'attente' ? ' (à confirmer)' : '') + (e ? '\nProchaine étape : ' + plainFmt(e.text) + ' (' + shortDate(e.due) + ')' : '')) +
-          '"><b>' +
-          compteARebours(it.due) +
-          '</b> ' +
-          escHtml(plainFmt(it.text)) +
-          ' <span class="jd">' +
-          escHtml(shortDate(it.due)) +
-          '</span>' +
-          (it.state === 'attente' ? ' <span class="jc">à confirmer</span>' : '') +
-          '</button>'
-      );
-    }
+    h.push(
+      '<div class="ech-t"><span class="rtit' + (MOBILE ? '' : ' tour') + '" title="Échéances à moins de ' + RADAR_JOURS + ' jours (rubrique « ' + RUB_ECH + ' »)">' + ICONE_RADAR + '</span>' +
+        '<span class="etit">Échéances · ' + RADAR_JOURS + ' prochains jours</span><span class="esp"></span>' +
+        (MOBILE ? '' : '<button type="button" class="rajout" data-r="ajout" title="Nouvelle échéance, dans la rubrique « ' + RUB_ECH + ' »">+ Échéance</button>') +
+        '</div>'
+    );
+    if (proches.length) h.push(friseJalons(proches));
+    for (const it of vus) h.push(ligneJalon(it, false));
     if (!vus.length) h.push('<span class="rvide">Aucune échéance d’ici ' + RADAR_JOURS + ' jours</span>');
     if (plus) h.push('<button type="button" class="rplus" data-r="tout">' + (radarTout ? 'Moins' : '+ ' + plus + ' plus tard') + '</button>');
-    if (!MOBILE) h.push('<button type="button" class="rajout" data-r="ajout" title="Nouvelle échéance, dans la rubrique « ' + RUB_ECH + ' »">+ Échéance</button>');
     const html = h.join('');
     if (el._html !== html) {
       /* seulement si quelque chose a changé : le faisceau ne repart pas de zéro à chaque rendu (3.6) */
@@ -27566,8 +28076,69 @@ function renderRadar() {
       el._html = html;
     }
   }
-  document.documentElement.style.setProperty('--rh', (el.hidden ? 0 : el.offsetHeight) + 'px');
+  renderBande();
 }
+/* ---- la bande collée (3.29, Q2) ---- */
+function renderBande() {
+  const b = $('#ebande');
+  if (!b) return;
+  const el = $(MOBILE ? '#mRadar' : '#radar'),
+    L = el && !el.hidden ? jalons().filter(x => x.due && daysTo(x.due) <= RADAR_JOURS) : [];
+  b.hidden = !L.length;
+  if (!b.hidden) {
+    const vus = bandeTout ? L : L.slice(0, 3),
+      reste = L.length - 3;
+    const html =
+      vus.map(it => ligneJalon(it, true)).join('') +
+      (reste > 0 ? '<button type="button" class="eplus" data-r="bande">' + (bandeTout ? 'Moins' : 'Afficher plus (' + reste + ')') + '</button>' : '');
+    if (b._html !== html) {
+      b.innerHTML = html;
+      b._html = html;
+    }
+  }
+  placerBande();
+}
+/** Haut de la zone sous l'en-tête (PC : header ; téléphone : barre du haut). */
+function hautEntete() {
+  const h = $(MOBILE ? '#m .mh' : 'header');
+  return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
+}
+/** Hauteur de la bande quand elle est montrée (0 si elle n'a rien à montrer) : pour les défilements vers une carte. */
+function bandeHaut() {
+  const b = $('#ebande');
+  return !b || b.hidden ? 0 : b.offsetHeight;
+}
+let _bandeRaf = 0;
+function placerBande() {
+  const b = $('#ebande'),
+    el = $(MOBILE ? '#mRadar' : '#radar');
+  if (!b) return;
+  const top = hautEntete(),
+    on = !b.hidden && !!el && !el.hidden && el.getBoundingClientRect().bottom <= top + 1;
+  b.style.top = top + 'px';
+  if (on !== b.classList.contains('on')) {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (!on && bandeTout) {
+      bandeTout = false;
+      renderBande();
+      return;
+    }
+  }
+  document.documentElement.style.setProperty('--rh', (on ? b.offsetHeight : 0) + 'px');
+}
+addEventListener(
+  'scroll',
+  () => {
+    if (_bandeRaf) return;
+    _bandeRaf = requestAnimationFrame(() => {
+      _bandeRaf = 0;
+      placerBande();
+    });
+  },
+  { passive: true }
+);
+addEventListener('resize', () => placerBande());
 /* PC (3.10.1) : radar immobile ; un tour à l'apparition (classe .tour dans le rendu) et à chaque survol */
 function radarTour(e) {
   const r = e.target.closest && e.target.closest('.rtit');
@@ -27582,41 +28153,167 @@ if (!MOBILE) {
     r.addEventListener('animationend', radarTour);
   }
 }
-function ajouterJalon() {
-  snapshot();
-  let h = items.find(estRubEch);
-  if (!h) {
-    h = { id: uid(), kind: 'h', text: RUB_ECH, level: 0 };
-    items.push(h);
-  }
-  if (dateView()) setDateView(false);
-  addCard(h.id, 'afaire');
-  toast('Écris l’intitulé suivi de la date (« Conseil d’établissement 12/3 ») ; les étapes en sous-tâches, avec « J-30 »', 9000);
-}
 function allerJalon(id) {
   if (MOBILE) return mOpenAct(id);
   const c = $('#list .card[data-id="' + id + '"], #list .jsep[data-id="' + id + '"]');
   if (!c) return;
-  const haut = $('header').offsetHeight + ($('#radar').hidden ? 0 : $('#radar').offsetHeight) + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 12;
+  const b = $('#ebande'),
+    ouverte = b && b.classList.contains('on') && bandeTout;
+  if (ouverte) {
+    bandeTout = false;
+    renderBande();
+  }
+  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 12;
   scrollTo({ top: c.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
   c.classList.remove('jflash');
   void c.offsetWidth;
   c.classList.add('jflash');
 }
 function clicRadar(ev) {
-  const b = ev.target.closest('button');
+  const b = ev.target.closest('button, .ept');
   if (!b) return;
   if (b.dataset.r === 'tout') {
     radarTout = !radarTout;
     return renderRadar();
   }
-  if (b.dataset.r === 'ajout') return ajouterJalon();
+  if (b.dataset.r === 'bande') {
+    bandeTout = !bandeTout;
+    return renderBande();
+  }
+  if (b.dataset.r === 'ajout') return ouvrirNouvelleEcheance();
   if (b.dataset.id) allerJalon(b.dataset.id);
 }
-for (const s of ['#radar', '#mRadar']) {
+for (const s of ['#radar', '#mRadar', '#ebande']) {
   const el = document.querySelector(s);
   if (el) el.addEventListener('click', clicRadar);
 }
+
+/* ---- création : une fenêtre à elle (3.29, maquette E, sans étapes) ----
+   Une échéance a toujours une date : « Créer l'échéance » reste grisé tant qu'il n'y en a pas. Au PC, « Quoi ? » puis
+   « Quand ? » ; au téléphone, plein écran, la date d'abord (le clavier ne s'ouvre pas tout de suite). */
+const ech = { date: '', mois: '' };
+function echMoisDe(iso) {
+  return iso.slice(0, 7);
+}
+function echMoisPlus(ym, n) {
+  const d = new Date(ym + '-01T12:00');
+  d.setMonth(d.getMonth() + n);
+  return isoOf(d).slice(0, 7);
+}
+function echPeindre() {
+  const t = todayISO(),
+    first = new Date(ech.mois + '-01T12:00'),
+    g = $('#echGrille');
+  $('#echMoisT').textContent = MOIS[first.getMonth()] + ' ' + first.getFullYear();
+  $('#echPrec').disabled = ech.mois <= echMoisDe(t);
+  let h = ['l', 'm', 'm', 'j', 'v', 's', 'd'].map(x => '<i>' + x + '</i>').join('');
+  for (let k = 0; k < (first.getDay() + 6) % 7; k++) h += '<span></span>';
+  for (let d = new Date(first); d.getMonth() === first.getMonth(); d.setDate(d.getDate() + 1)) {
+    const iso = isoOf(d),
+      off = !!offDayReason(d) || !!congeOf(iso);
+    h +=
+      '<button type="button" data-d="' + iso + '" class="' + (iso === ech.date ? 'on' : iso === t ? 'auj' : off ? 'we' : '') + '"' + (iso < t ? ' disabled' : '') + '>' + d.getDate() + '</button>';
+  }
+  g.innerHTML = h;
+  const ch = $('#echChoisi');
+  if (ech.date) {
+    const s = fmtDate(ech.date).replace(/ \d{4}$/, m => (ech.date.slice(0, 4) === t.slice(0, 4) ? '' : m));
+    ch.textContent = s.charAt(0).toLowerCase() + s.slice(1) + ' · ' + compteARebours(ech.date);
+    ch.classList.remove('vide');
+  } else {
+    ch.textContent = 'obligatoire';
+    ch.classList.add('vide');
+  }
+  $('#echQuand').classList.toggle('choisi', !!ech.date);
+  echEtat();
+}
+function echTexte() {
+  const v = $('#echQuoi').value.replace(/\s+/g, ' ').trim(),
+    m = dateFin(v);
+  return m ? m.reste : v;
+}
+function echEtat() {
+  $('#echOk').disabled = !ech.date || !echTexte();
+}
+function ouvrirNouvelleEcheance() {
+  if (seedShown) return;
+  if (MOBILE && AND && !mName) return mPick();
+  if (MOBILE && !AND) {
+    const h = items.find(estRubEch);
+    return mNewTaskSheet(h ? h.id : ''); /* navigateur du téléphone : saisie par e-mail préparé, comme une tâche */
+  }
+  const d = $('#echNew');
+  if (!d) return;
+  ech.date = '';
+  ech.mois = echMoisDe(todayISO());
+  $('#echQuoi').value = '';
+  echPeindre();
+  d.showModal();
+  d.scrollTop = 0;
+  if (!MOBILE) setTimeout(() => $('#echQuoi').focus(), 30);
+}
+function creerJalon(texte, iso) {
+  snapshot();
+  let h = items.find(estRubEch);
+  if (!h) {
+    h = { id: uid(), kind: 'h', text: RUB_ECH, level: 0 };
+    items.push(h);
+  }
+  const n = { id: uid(), kind: 't', text: texte, level: 0, state: 'afaire', created: todayISO(), due: iso };
+  items.splice(laneEndOf(h.id), 0, n);
+  normalize();
+  changed();
+  rafraichir();
+  requestAnimationFrame(() => {
+    for (const r of document.querySelectorAll('.erow[data-id="' + n.id + '"]')) {
+      r.classList.remove('jflash');
+      void r.offsetWidth;
+      r.classList.add('jflash');
+    }
+  });
+  toast('Échéance ajoutée : ' + plainFmt(texte) + ', ' + shortDate(iso) + ' (' + compteARebours(iso) + ')', 5000);
+  return n;
+}
+(function () {
+  const d = $('#echNew');
+  if (!d) return;
+  $('#echQuoi').addEventListener('input', () => {
+    const m = dateFin($('#echQuoi').value);
+    if (m && m.iso >= todayISO() && m.iso !== ech.date) {
+      ech.date = m.iso;
+      ech.mois = echMoisDe(m.iso);
+      echPeindre();
+    } else echEtat();
+  });
+  $('#echGrille').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]');
+    if (!b || b.disabled) return;
+    ech.date = b.dataset.d;
+    if (typeof buzz === 'function' && MOBILE) buzz('tick');
+    echPeindre();
+  });
+  $('#echPrec').onclick = () => {
+    ech.mois = echMoisPlus(ech.mois, -1);
+    echPeindre();
+  };
+  $('#echSuiv').onclick = () => {
+    ech.mois = echMoisPlus(ech.mois, 1);
+    echPeindre();
+  };
+  for (const b of d.querySelectorAll('[data-plus]'))
+    b.onclick = () => {
+      ech.mois = echMoisPlus(echMoisDe(todayISO()), +b.dataset.plus);
+      echPeindre();
+    };
+  for (const b of d.querySelectorAll('.enann, .enx')) b.onclick = () => d.close();
+  $('#echForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const t = echTexte();
+    if (!ech.date || !t) return;
+    d.close();
+    creerJalon(t, ech.date);
+  });
+})();
 
 /** Vue par échéance : la ligne de repère qui remplace la carte d'une échéance. */
 function repereJalon(it) {
