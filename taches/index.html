@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204134157">
+<meta name="officious-page" content="20261204200803">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -6300,7 +6300,7 @@ body.mobile #rubBar {
   border-bottom: 1px solid var(--line);
   font-size: 0.8rem;
 }
-/* 3.29 : le bloc n'est plus collé ; la bande #ebande prend le relais quand il sort de l'écran */
+/* 3.29 : le bloc n'est plus collé ; 3.30 : la ligne de la prochaine date (#ebande) reste sous l'en-tête */
 #mRadar {
   padding: 0.35rem 0.8rem 0.5rem;
   font-size: 0.85rem;
@@ -6309,12 +6309,6 @@ body.mobile #rubBar {
 #mRadar[hidden],
 body.mobile #radar {
   display: none;
-}
-#radar .rtit,
-#mRadar .rtit {
-  font-size: 0.95rem;
-  display: inline-flex;
-  color: var(--accent);
 }
 .ech-t {
   display: flex;
@@ -6506,34 +6500,22 @@ body.mobile .ept {
 body.mobile .etk {
   top: 1.2rem;
 }
-/* la bande collée (Q2) : les trois prochaines dates, quand le bloc est sorti de l'écran */
+/* la ligne figée (3.30, François) : quand on fait défiler, seule la prochaine date reste sous l'en-tête ; c'est une
+   copie de sa ligne, posée exactement où elle arrive (même allure : la relève ne se voit pas) */
 #ebande {
   position: fixed;
   left: 0;
   right: 0;
   z-index: 4;
-  padding: 0.1rem 1rem 0.3rem;
+  padding: 0 1rem;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.35);
   font-size: 0.8rem;
-  max-height: 55vh;
-  overflow-y: auto;
   visibility: hidden;
-  transform: translateY(-0.6rem);
-  opacity: 0;
-  transition:
-    transform 0.18s ease-out,
-    opacity 0.18s ease-out,
-    visibility 0s linear 0.18s;
 }
 #ebande.on {
   visibility: visible;
-  transform: none;
-  opacity: 1;
-  transition:
-    transform 0.18s ease-out,
-    opacity 0.18s ease-out;
 }
 #ebande[hidden] {
   display: none;
@@ -6541,35 +6523,28 @@ body.mobile .etk {
 body.mobile #ebande {
   max-width: 640px;
   margin: 0 auto;
-  padding: 0 0.8rem 0.25rem;
+  padding: 0 0.8rem;
   font-size: 0.85rem;
 }
 #ebande .erow {
-  min-height: 2.5rem;
-  padding: 0.2rem 0.2rem;
-  grid-template-columns: 2.3rem minmax(0, 1fr) auto;
-}
-#ebande .erow:first-child {
   border-top: 0;
 }
-#ebande .etuile {
-  width: 2.3rem;
-  height: 2.05rem;
+/* « +4 ▴ » : il y en a d'autres, un clic remonte vers elles ; une languette sous la ligne, qui ne décale rien */
+.efplus {
+  position: absolute;
+  right: 1rem;
+  bottom: -0.8rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  cursor: var(--s-cur-pointer);
 }
-#ebande .etuile b {
-  font-size: 0.92rem;
-}
-#ebande .etuile small {
-  font-size: 0.6rem;
-  margin-top: 0.08rem;
-}
-#ebande .eti {
-  white-space: nowrap;
-}
-#ebande .ecd {
-  font-size: 0.95rem;
-}
-.eplus,
 .rplus,
 .rajout {
   font: inherit;
@@ -6580,17 +6555,10 @@ body.mobile #ebande {
   color: var(--muted);
   cursor: var(--s-cur-pointer);
 }
-.eplus,
 .rplus {
   border: 0;
   color: var(--accent);
   padding: 0.3rem 0.2rem 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  #ebande,
-  #ebande.on {
-    transition: none;
-  }
 }
 /* création d'une échéance (maquette E) : la date en évidence, obligatoire */
 #echNew {
@@ -6927,36 +6895,16 @@ body:has(#fly) #rubBar button[data-sec] {
   transition: opacity 0.15s;
 }
 
-/* icône du radar (3.5) : le faisceau tourne lentement, sauf « animations réduites » */
-.iradar {
+/* 3.30 : la petite page de calendrier qui marque une échéance (remplace l'icône du radar, François 04/12/2026) */
+.iech {
   flex: none;
-  vertical-align: -0.3em;
+  vertical-align: -0.2em;
   color: var(--accent, #2f6f5e);
 }
-.rtit .iradar .faisceau {
-  transform-origin: 12px 12px;
-  animation: balayage 6s linear infinite;
-}
-.jsep .iradar {
+.jsep .iech {
   width: 14px;
   height: 14px;
   color: currentColor;
-}
-@keyframes balayage {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rtit .iradar .faisceau {
-    animation: none;
-  }
-}
-
-.rtit .iradar {
-  width: 22px;
-  height: 22px;
-  display: block;
 }
 
 /* ---- 3.6 : la note ouverte prend toute la place (PC) : une feuille au-dessus de la page, titre à part ---- */
@@ -7258,74 +7206,6 @@ body:has(#fly) #rubBar button[data-sec] {
   margin-right: auto;
 }
 
-/* 3.6 (François) : l'écho du radar s'éteint peu à peu et se rallume quand le faisceau repasse dessus (à 240° du
-   départ du faisceau, soit aux deux tiers du tour de 6 s) */
-.rtit .iradar .echo {
-  animation: echo 6s linear infinite;
-}
-@keyframes echo {
-  0% {
-    opacity: 0.42;
-  }
-  66.4% {
-    opacity: 0.05;
-  }
-  66.9% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.42;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rtit .iradar .echo {
-    animation: none;
-  }
-}
-
-/* 3.10.1 : au PC, le radar ne tourne plus en permanence (les animations permanentes font perdre leur contour aux
-   curseurs d'Edge, cf. 2.8). Immobile, faisceau sur l'écho allumé ; un tour à l'apparition et au survol (.tour,
-   retirée à la fin du tour). Le téléphone garde sa rotation continue. */
-body:not(.mobile) .rtit .iradar .faisceau {
-  animation: none;
-  transform: rotate(240deg);
-}
-body:not(.mobile) .rtit .iradar .echo {
-  animation: none;
-  opacity: 1;
-}
-body:not(.mobile) .rtit.tour .iradar .faisceau {
-  animation: balayageTour 3s ease-in-out;
-}
-body:not(.mobile) .rtit.tour .iradar .echo {
-  animation: echoTour 3s ease-in-out;
-}
-@keyframes balayageTour {
-  from {
-    transform: rotate(240deg);
-  }
-  to {
-    transform: rotate(600deg);
-  }
-}
-@keyframes echoTour {
-  0% {
-    opacity: 1;
-  }
-  99% {
-    opacity: 0.05;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  body:not(.mobile) .rtit.tour .iradar .faisceau,
-  body:not(.mobile) .rtit.tour .iradar .echo {
-    animation: none;
-  }
-}
-
 /* ---- 3.6 : échéances — l'échéance entre la tâche et la rubrique, ses étapes comme des tâches ---- */
 #list .card.jalon {
   --j: #8a8f98;
@@ -7364,11 +7244,11 @@ body:not(.mobile) .rtit.tour .iradar .echo {
   align-items: center;
   gap: 0.3rem;
 }
-#list .card.etape > .insec.jdeb .iradar {
+#list .card.etape > .insec.jdeb .iech {
   width: 13px;
   height: 13px;
 }
-#list .card.jalon .jtete .iradar {
+#list .card.jalon .jtete .iech {
   width: 14px;
   height: 14px;
   align-self: center;
@@ -8080,7 +7960,7 @@ body:not(.mobile):not(.dateview) main > #inbox {
     <li>Glisser un e-mail, une pièce jointe d’e-mail, un lien ou du texte : sur une tâche, il s’y ajoute ; ailleurs, il crée une tâche (dans la case visée, sinon « À faire » de la rubrique, sinon « Hors rubrique »)</li>
     <li>Coller la réponse JSON de l’Afficheur Graph (tâches To Do) dans une tâche, par exemple après Alt+T : importe les tâches non terminées</li>
     <li><kbd>Retour arrière</kbd> en début de ligne : décaler, fusionner ou supprimer</li>
-    <li><strong>Échéances</strong> (rubrique « Échéances ») : une date à ne pas manquer. « + Échéance », en haut, ouvre une fenêtre où la date est obligatoire ; une date écrite à la fin de l’intitulé (« Conseil d’établissement 12/3 ») est prise aussi ; ses étapes en sous-tâches avec « J-30 » prennent leur date et suivent si l’échéance bouge. Le bloc du haut montre celles des 60 prochains jours, une par ligne, avec leur frise ; en faisant défiler, une bande garde les trois prochaines ; dans la vue par échéance, ce sont des lignes de repère</li>
+    <li><strong>Échéances</strong> (rubrique « Échéances ») : une date à ne pas manquer. « + Échéance », en haut, ouvre une fenêtre où la date est obligatoire ; une date écrite à la fin de l’intitulé (« Conseil d’établissement 12/3 ») est prise aussi ; ses étapes en sous-tâches avec « J-30 » prennent leur date et suivent si l’échéance bouge. Le bloc du haut montre celles des 60 prochains jours, une par ligne, avec leur frise ; en faisant défiler, la prochaine reste en haut (un clic y ramène) ; dans la vue par échéance, ce sont des lignes de repère</li>
     <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> annuler / rétablir</li>
     <li>Coller plusieurs lignes : import (titres <kbd>#</kbd>, puces <kbd>-</kbd>, lignes <kbd>&gt;</kbd> = commentaire de la tâche au-dessus)</li>
   </ul>
@@ -22648,6 +22528,16 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-04 21:11',
+    type: 'web',
+    v: '3.30.35',
+    t: 'La prochaine échéance reste en haut',
+    items: [
+      'Quand tu fais défiler, la frise et les autres dates partent avec la page ; seule la prochaine échéance reste figée sous l’en-tête, avec « +4 ▴ » à droite pour les autres. Un clic dessus te ramène en haut, sur toutes les échéances. Elle remplace la bande de trois dates.',
+      'Plus d’icône de radar : une petite page de calendrier marque désormais les échéances (cartes, étapes, repères de la vue par échéance), comme les tuiles du bloc du haut.'
+    ]
+  },
+  {
     d: '2026-12-04 14:42',
     type: 'web',
     v: '3.29.34',
@@ -27880,8 +27770,8 @@ function proposerSaison(id) {
    Des dates imposées de l'extérieur (fin des mandatements, conseil d'établissement, bulletins, dossiers de
    subvention…) : ni des tâches à cocher comme les autres, ni des manifestations. Ce sont les tâches de la rubrique
    « Échéances » (rien de plus dans taches.md : la rubrique, des tâches datées, leurs sous-tâches).
-   - Le radar : une bande en haut (PC et téléphone), les échéances à moins de RADAR_JOURS jours, compte à rebours,
-     couleur qui se renforce à l'approche ; « + N plus tard » montre les autres.
+   - En haut (PC et téléphone, 3.29) : frise et une ligne par échéance à moins de RADAR_JOURS jours, compte à rebours,
+     couleur qui se renforce à l'approche ; « + N plus tard » montre les autres. Au défilement, la prochaine reste (3.30).
    - Vue par échéance : une échéance est une ligne de repère entre les tâches, pas une carte.
    - Rétroplanning : une sous-tâche « Relancer les factures J-30 » prend son échéance 30 jours avant ; si la date de
      l'échéance change, les sous-tâches pas encore faites suivent.
@@ -27890,12 +27780,11 @@ function proposerSaison(id) {
      décochées), ou de la ranger. */
 
 const RUB_ECH = 'Échéances';
-/* icône du radar (3.5, François : plutôt qu'un sablier) : cercles concentriques, faisceau qui balaie, un écho */
-const ICONE_RADAR =
-  '<svg class="iradar" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">' +
-  '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" opacity=".5"/><path d="M12 2v20M2 12h20" opacity=".3"/>' +
-  '<g class="faisceau"><path d="M12 12L12 2A10 10 0 0 1 21.4 8.6Z" fill="currentColor" stroke="none" opacity=".35"/><path d="M12 12L21.4 8.6" stroke-width="1.6"/></g>' +
-  '<circle class="echo" cx="7.5" cy="8.2" r="1.5" fill="currentColor" stroke="none"/></svg>';
+/* 3.30 (François, 04/12/2026 : « je trouve l'affichage du calendrier parlant ») : une petite page de calendrier marque
+   les échéances, la même que les tuiles du bloc du haut ; elle remplace l'icône du radar (3.5) et son animation. */
+const ICONE_ECH =
+  '<svg class="iech" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M10 15h4" stroke-width="2.2"/></svg>';
 const RADAR_JOURS = 60;
 let radarTout = false;
 
@@ -27979,10 +27868,9 @@ function echeancesTick() {
 }
 
 /* ---- le bloc des échéances (3.29, maquettes B + C choisies par François le 04/12/2026) ----
-   En haut de la liste, sans être collé : le titre (icône du radar, « + Échéance » au PC), la frise des 60 jours, puis
+   En haut de la liste, sans être collé : le titre (sans icône depuis 3.30, « + Échéance » au PC), la frise des 60 jours, puis
    une ligne par échéance (tuile de calendrier, intitulé et prochaine étape, J-n en jours travaillés).
-   Quand ce bloc est sorti de l'écran, une bande posée par-dessus la page (fixe : elle ne décale rien) reprend les trois
-   prochaines dates, avec « Afficher plus ». Deux éléments plutôt qu'un bloc qui rétrécit : sinon la page saute. */
+   Au défilement, seule la prochaine date reste sous l'en-tête (3.30, plus bas : ligne figée). */
 function compteARebours(iso) {
   const n = daysTo(iso);
   return n < 0 ? 'passée' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : jMoins(iso) || shortDate(iso);
@@ -28000,7 +27888,6 @@ function prochaineEtape(it) {
 }
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const JOURS_C = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-let bandeTout = false;
 function infobulleJalon(it, e) {
   return (
     fmtDate(it.due) +
@@ -28060,8 +27947,7 @@ function renderRadar() {
   if (!el.hidden) {
     const h = [];
     h.push(
-      '<div class="ech-t"><span class="rtit' + (MOBILE ? '' : ' tour') + '" title="Échéances à moins de ' + RADAR_JOURS + ' jours (rubrique « ' + RUB_ECH + ' »)">' + ICONE_RADAR + '</span>' +
-        '<span class="etit">Échéances · ' + RADAR_JOURS + ' prochains jours</span><span class="esp"></span>' +
+      '<div class="ech-t"><span class="etit" title="Échéances à moins de ' + RADAR_JOURS + ' jours (rubrique « ' + RUB_ECH + ' »)">Échéances · ' + RADAR_JOURS + ' prochains jours</span><span class="esp"></span>' +
         (MOBILE ? '' : '<button type="button" class="rajout" data-r="ajout" title="Nouvelle échéance, dans la rubrique « ' + RUB_ECH + ' »">+ Échéance</button>') +
         '</div>'
     );
@@ -28071,39 +27957,45 @@ function renderRadar() {
     if (plus) h.push('<button type="button" class="rplus" data-r="tout">' + (radarTout ? 'Moins' : '+ ' + plus + ' plus tard') + '</button>');
     const html = h.join('');
     if (el._html !== html) {
-      /* seulement si quelque chose a changé : le faisceau ne repart pas de zéro à chaque rendu (3.6) */
       el.innerHTML = html;
       el._html = html;
     }
   }
   renderBande();
 }
-/* ---- la bande collée (3.29, Q2) ---- */
+/* ---- la ligne figée (3.30, François : « seule la prochaine date reste figée tout en haut de l'écran ») ----
+   La prochaine échéance à venir (pas une passée : elle reste en tête du bloc et dans « Priorités », avec son encart).
+   Sa ligne défile avec le bloc ; quand elle touche l'en-tête, une copie fixe (#ebande) prend sa place, à l'identique,
+   et y reste ; les autres lignes et la frise continuent de défiler. Un clic remonte tout en haut, sur les échéances.
+   Une copie plutôt qu'un position: sticky dans le bloc : collée dans le bloc, elle partirait avec lui. */
+function prochainJalon() {
+  return jalons().find(x => x.due && daysTo(x.due) >= 0 && daysTo(x.due) <= RADAR_JOURS);
+}
 function renderBande() {
   const b = $('#ebande');
   if (!b) return;
   const el = $(MOBILE ? '#mRadar' : '#radar'),
-    L = el && !el.hidden ? jalons().filter(x => x.due && daysTo(x.due) <= RADAR_JOURS) : [];
-  b.hidden = !L.length;
-  if (!b.hidden) {
-    const vus = bandeTout ? L : L.slice(0, 3),
-      reste = L.length - 3;
-    const html =
-      vus.map(it => ligneJalon(it, true)).join('') +
-      (reste > 0 ? '<button type="button" class="eplus" data-r="bande">' + (bandeTout ? 'Moins' : 'Afficher plus (' + reste + ')') + '</button>' : '');
+    p = el && !el.hidden ? prochainJalon() : null;
+  b.hidden = !p;
+  if (p) {
+    const n = jalons().filter(x => x.due && daysTo(x.due) <= RADAR_JOURS).length - 1,
+      html = ligneJalon(p, false) + (n > 0 ? '<button type="button" class="efplus" data-r="haut" title="Revenir aux échéances, en haut">+' + n + ' ▴</button>' : '');
     if (b._html !== html) {
       b.innerHTML = html;
       b._html = html;
+      const r = b.querySelector('.erow');
+      r.title = 'Revenir aux échéances, en haut';
+      r.dataset.r = 'haut';
     }
   }
   placerBande();
 }
-/** Haut de la zone sous l'en-tête (PC : header ; téléphone : barre du haut). */
+/** Haut de la zone sous l'en-tête (PC : header ; téléphone : barre du haut, qui défile avec la page). */
 function hautEntete() {
   const h = $(MOBILE ? '#m .mh' : 'header');
   return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;
 }
-/** Hauteur de la bande quand elle est montrée (0 si elle n'a rien à montrer) : pour les défilements vers une carte. */
+/** Hauteur de la ligne figée (0 s'il n'y en a pas) : pour les défilements vers une rubrique ou une carte. */
 function bandeHaut() {
   const b = $('#ebande');
   return !b || b.hidden ? 0 : b.offsetHeight;
@@ -28114,16 +28006,12 @@ function placerBande() {
     el = $(MOBILE ? '#mRadar' : '#radar');
   if (!b) return;
   const top = hautEntete(),
-    on = !b.hidden && !!el && !el.hidden && el.getBoundingClientRect().bottom <= top + 1;
+    src = !b.hidden && el && !el.hidden ? el.querySelector('.erow[data-id="' + (b.querySelector('.erow') || {}).dataset?.id + '"]') : null,
+    on = !!src && src.getBoundingClientRect().top <= top + 0.5;
   b.style.top = top + 'px';
   if (on !== b.classList.contains('on')) {
     b.classList.toggle('on', on);
     b.setAttribute('aria-hidden', on ? 'false' : 'true');
-    if (!on && bandeTout) {
-      bandeTout = false;
-      renderBande();
-      return;
-    }
   }
   document.documentElement.style.setProperty('--rh', (on ? b.offsetHeight : 0) + 'px');
 }
@@ -28139,30 +28027,10 @@ addEventListener(
   { passive: true }
 );
 addEventListener('resize', () => placerBande());
-/* PC (3.10.1) : radar immobile ; un tour à l'apparition (classe .tour dans le rendu) et à chaque survol */
-function radarTour(e) {
-  const r = e.target.closest && e.target.closest('.rtit');
-  if (!r) return;
-  if (e.type === 'animationend') r.classList.remove('tour');
-  else if (!r.contains(e.relatedTarget)) r.classList.add('tour'); /* en entrant, pas à chaque mouvement dedans */
-}
-if (!MOBILE) {
-  const r = $('#radar');
-  if (r) {
-    r.addEventListener('mouseover', radarTour);
-    r.addEventListener('animationend', radarTour);
-  }
-}
 function allerJalon(id) {
   if (MOBILE) return mOpenAct(id);
   const c = $('#list .card[data-id="' + id + '"], #list .jsep[data-id="' + id + '"]');
   if (!c) return;
-  const b = $('#ebande'),
-    ouverte = b && b.classList.contains('on') && bandeTout;
-  if (ouverte) {
-    bandeTout = false;
-    renderBande();
-  }
   const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 12;
   scrollTo({ top: c.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
   c.classList.remove('jflash');
@@ -28176,10 +28044,7 @@ function clicRadar(ev) {
     radarTout = !radarTout;
     return renderRadar();
   }
-  if (b.dataset.r === 'bande') {
-    bandeTout = !bandeTout;
-    return renderBande();
-  }
+  if (b.dataset.r === 'haut') return scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   if (b.dataset.r === 'ajout') return ouvrirNouvelleEcheance();
   if (b.dataset.id) allerJalon(b.dataset.id);
 }
@@ -28321,7 +28186,7 @@ function repereJalon(it) {
   d.className = 'jsep ' + classeRadar(it.due);
   d.dataset.id = it.id;
   d.innerHTML =
-    '<span>' + ICONE_RADAR + ' ' +
+    '<span>' + ICONE_ECH + ' ' +
     escHtml(shortDate(it.due)) +
     ' · <b>' +
     escHtml(plainFmt(it.text)) +
@@ -28437,7 +28302,7 @@ function carteEtape(i, cols) {
   const b = document.createElement('div');
   b.className = 'insec jdeb';
   b.title = 'Étape du rétroplanning de cette échéance';
-  b.innerHTML = ICONE_RADAR + ' ' + escHtml(plainFmt(j.text)) + (j.due ? ' · ' + escHtml(shortDate(j.due)) : '');
+  b.innerHTML = ICONE_ECH + ' ' + escHtml(plainFmt(j.text)) + (j.due ? ' · ' + escHtml(shortDate(j.due)) : '');
   b.style.setProperty('--sc', h ? cols['#' + h.id] || CARD_COLOR : 'var(--muted)');
   card.append(b);
   return card;
@@ -28451,7 +28316,7 @@ function habillerJalon(card, it) {
   const t = document.createElement('div');
   t.className = 'jtete';
   t.innerHTML =
-    ICONE_RADAR + '<b>' + escHtml(compteARebours(it.due)) + '</b>' + (it.state === 'attente' ? '<span>à confirmer</span>' : '');
+    ICONE_ECH + '<b>' + escHtml(compteARebours(it.due)) + '</b>' + (it.state === 'attente' ? '<span>à confirmer</span>' : '');
   card.prepend(t);
 }
 /* ---------- pièces jointes (3.6, liste de François du 31/10/2026) ----------
