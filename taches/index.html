@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261205074515">
+<meta name="officious-page" content="20261205092256">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -5407,6 +5407,7 @@ body.mobile:has(dialog:modal) {
   outline-offset: 2px;
 }
 #inbox .inote.flash,
+.mnotec.flash,
 .mcard.flash {
   animation: cardFlash 1.8s ease-out;
 }
@@ -5588,65 +5589,6 @@ body.mobile:has(dialog:modal) {
 .inote .ar:hover {
   opacity: 1;
   color: var(--accent);
-}
-
-/* glisser une carte sur le côté : ce qui va se passer apparaît derrière elle */
-.swiping {
-  position: relative;
-  z-index: 1;
-}
-.swbg {
-  position: absolute;
-  z-index: 0;
-  display: flex;
-  align-items: center;
-  padding: 0 1rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 600;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-.swbg {
-  justify-content: space-between;
-}
-.swbg .sd {
-  display: none;
-}
-.swbg.right .sa {
-  margin-left: auto;
-}
-/* vers la gauche : supprimer (rouge), l'autre libellé s'efface */
-.swbg.swdel {
-  background: color-mix(in srgb, #c4524a 20%, var(--bg));
-  color: #c4524a;
-}
-.swbg.swdel .sa {
-  display: none;
-}
-.swbg.swdel .sd {
-  display: flex;
-  margin-left: auto;
-}
-.swbg.swdel.go {
-  background: #c4524a;
-  color: #fff;
-}
-.swbg span {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  transition: transform 0.15s;
-}
-.swbg.go {
-  background: var(--accent);
-  color: #fff;
-}
-.swbg.go span {
-  transform: scale(1.08);
 }
 
 /* note : « Coller » à droite de la barre d'outils */
@@ -8062,6 +8004,84 @@ body.msom-on #ebande .efplus {
     animation: none;
   }
 }
+
+/* ---------- téléphone : deux pages, Tâches et Notes (3.32) ---------- */
+#mPages {
+  position: relative;
+  display: flex;
+  margin: 0 1rem;
+  border-bottom: 1px solid var(--line);
+  --mp: 0;
+}
+#mPages[hidden] {
+  display: none;
+}
+#mPages button {
+  flex: 1;
+  padding: 0.6rem 0 0.55rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--muted);
+  transition: color 0.18s;
+}
+#mPages button.on {
+  color: var(--fg);
+  font-weight: 600;
+}
+#mPages button b {
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* le trait sous l'onglet en vue : il suit le doigt pendant le glissement */
+#mPages i {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 50%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+  transform: translateX(calc(var(--mp) * 100%));
+}
+body:not(.mp-glisse) #mPages i {
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+#mPgs {
+  overflow-x: clip;
+}
+body.mobile #m {
+  min-height: 100dvh;
+  touch-action: pan-y pinch-zoom; /* le geste de côté est pour le changement de page */
+}
+#mNotesL {
+  padding-top: 0.75rem;
+}
+#mNotesL .mempty {
+  margin-top: 1.5rem;
+}
+/* la page qu'on ne regarde pas : posée à part, cachée ; visible seulement quand elle entre par le bord */
+.mpg.off {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+.mpg.off.peek {
+  visibility: visible;
+}
+/* hors glissement, son contenu n'est même pas dessiné : rien ne ralentit l'écran en vue */
+.mpg.off:not(.pret) {
+  content-visibility: hidden;
+}
+body.mp-notes #ebande,
+body.mp-notes #msom {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -8145,10 +8165,16 @@ body.msom-on #ebande .efplus {
     <label class="s-cherche mq" id="mQw"><input id="mQ" type="search" placeholder="Rechercher" aria-label="Rechercher" autocomplete="off" enterkeyhint="search"><span class="s-n"></span></label>
     <button class="mqx" id="mQx" type="button" aria-label="Fermer la recherche">Fermer</button>
   </div>
+  <div id="mPages" role="tablist" aria-label="Pages"><button type="button" role="tab" id="mPgBT" data-page="taches">Tâches<b></b></button><button type="button" role="tab" id="mPgBN" data-page="notes">Notes<b></b></button><i></i></div>
+  <div id="mPgs">
+  <div class="mpg" id="mPgT" role="tabpanel" aria-labelledby="mPgBT">
   <div id="mFilters"></div>
   <nav id="mRadar" aria-label="Échéances" hidden></nav>
   <nav class="mtabs" id="mTabs"></nav>
   <div id="mList"></div>
+  </div>
+  <div class="mpg" id="mPgN" role="tabpanel" aria-labelledby="mPgBN"><div id="mNotesL"></div></div>
+  </div>
   <button class="fab" id="mAdd" title="Nouveau" aria-label="Nouveau"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <div id="mFabMenu" hidden><button type="button" class="fabo" id="mFabSec"><span>Nouvelle rubrique</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="10" r="2.6" fill="currentColor" stroke="none"/><path d="M11.5 10h9"/><path d="M3.5 16.5h17"/></svg></i></button><button type="button" class="fabo" id="mFabEch"><span>Nouvelle échéance</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2v3.6M10.2 15h3.6"/></svg></i></button><button type="button" class="fabo" id="mFabNote"><span>Nouvelle note</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h15v9.5l-5.5 5.5H4.5z"/><path d="M14 19.5V14h5.5"/><path d="M8 9h8M8 12.5h4"/></svg></i></button><button type="button" class="fabo" id="mFabTask"><span>Nouvelle tâche</span><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg></i></button></div>
   <dialog id="mSecNew"><form method="dialog" id="mSecForm"><h3>Nouvelle rubrique</h3><input id="mSecName" placeholder="Nom de la rubrique" autocomplete="off"><div class="mrb"><button type="button" id="mSecCancel">Annuler</button><button type="submit" class="primary">Créer</button></div></form></dialog>
@@ -20323,7 +20349,10 @@ function rechChange(q) {
 }
 function rechSurligner() {
   if (!rech.ok) return;
-  if (MOBILE) socle.surligner($('#mList'), rech.mots);
+  if (MOBILE) {
+    socle.surligner($('#mList'), rech.mots);
+    socle.surligner($('#mNotesL'), rech.mots); /* 3.32 : la page des notes */
+  }
   else {
     socle.surligner($('#list'), rech.mots);
     socle.surligner($('#inbox'), rech.mots);
@@ -22054,13 +22083,6 @@ function mCard(i, withSec) {
         setTimeout(() => c.classList.add('leaving'), 260);
         setTimeout(go, 560);
       }
-      if (!f && !mstore.get('taches-astuce-glisser'))
-        setTimeout(() => {
-          const t = $('#toast');
-          if (t.classList.contains('undo') && t.classList.contains('show')) return;
-          mstore.set('taches-astuce-glisser', 1);
-          toast('Astuce : glisse une tâche faite sur le côté pour l’archiver');
-        }, 2800);
     };
     t.append(k);
   }
@@ -22166,7 +22188,6 @@ function mCard(i, withSec) {
     if (c.dataset.swiped) return;
     mOpenAct(it.id);
   };
-  if (AND && it.state === 'fait') mSwipe(c, it.id);
   if (AND) mDragInit(c);
   return c;
 }
@@ -22188,6 +22209,8 @@ function mRender() {
       list.innerHTML =
         '<div class="mempty"><p>Pour afficher ton tableau, ouvre ton fichier de tâches depuis OneDrive.</p><p>Le fichier est lu sur ce téléphone : rien n’est envoyé nulle part.</p><label class="mbtn" for="mFile">Ouvrir le fichier</label></div>';
     if (AND && $('#mAct').open) mFillAct();
+    $('#mNotesL').replaceChildren();
+    mPagesMaj();
     return;
   }
   /* filtres (mêmes règles que sur le PC), masqués par défaut */
@@ -22238,92 +22261,10 @@ function mRender() {
           }))
     );
   }
-  /* tout sur un seul écran : priorités et « À relancer », puis notes (3.28, François : les priorités avant les notes),
-     puis rubriques (à faire, puis faites en grisé), puis « En attente » */
+  /* 3.32 (François, 05/12 : « un glissement horizontal […] plutôt que de tout avoir sur la même page ») : deux pages,
+     Tâches (priorités, « À relancer », rubriques, « En attente », historique) et Notes, rendues toutes deux */
   const nv = sortedNotes().filter(noteVisible); /* recherche (3.7) */
-  let secNotes = null;
-  if (nv.length && !filter) {
-    secNotes = (
-      mSection(
-        '#notes',
-        'Notes',
-        nv.length,
-        'var(--note-dot)',
-        box => {
-          for (const n of nv) {
-            const c = document.createElement('div');
-            c.className = 'mnotec';
-            c.dataset.id = n.id;
-            const w = document.createElement('div');
-            w.className = 'when';
-            w.textContent = mStampShort(n.at);
-            const t = document.createElement('div');
-            t.className = 'tx';
-            t.innerHTML = noteView(n.text);
-            c.append(w, t);
-            /* note longue : « tout voir » la déplie sur place, sans l'ouvrir */
-            requestAnimationFrame(() => {
-              if (t.scrollHeight <= t.clientHeight + 2) return;
-              c.classList.add('long');
-              const mb = document.createElement('button');
-              mb.type = 'button';
-              mb.className = 'mmore tap';
-              const lab = () =>
-                (c.classList.contains('open') ? 'réduire' : 'tout voir') +
-                '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-              const set = open => {
-                c.classList.toggle('open', open);
-                t.style.maxHeight = open ? t.scrollHeight + 'px' : '';
-                mb.innerHTML = lab();
-                if (open) mNotesOpen.add(n.id);
-                else mNotesOpen.delete(n.id);
-              };
-              mb.onclick = e => {
-                e.stopPropagation();
-                set(!c.classList.contains('open'));
-                buzz('tick');
-              };
-              t.after(mb);
-              set(mNotesOpen.has(n.id));
-            });
-            if (n.links && n.links.length) {
-              const lk = mLinks(n.links);
-              lk.onclick = e => e.stopPropagation(); /* ouvrir le lien, pas la note */
-              c.append(lk);
-            }
-            if (AND) {
-              c.onclick = e => {
-                if (c.dataset.swiped || e.target.closest('a')) return; /* 3.16 : un lien dans la note s'ouvre, la note non */
-                mNoteDepuis = c.getBoundingClientRect(); /* 3.6 : la fiche grandit depuis la note */
-                mOpenNote(n.id);
-              };
-              mDragInit(c);
-              mSwipeAct(
-                c,
-                'Archiver',
-                () => {
-                  if (archiveNote(n.id)) {
-                    mRender();
-                    mUndoToast('Note archivée dans l’historique');
-                  }
-                },
-                () => {
-                  snapshot();
-                  trashNote(n);
-                  notes = notes.filter(z => z.id !== n.id);
-                  changed();
-                  mRender();
-                  mUndoToast('Note supprimée');
-                }
-              );
-            }
-            box.append(c);
-          }
-        },
-        'mnotes'
-      )
-    );
-  }
+  mRenderNotes(nv);
   const groups = [];
   let cur = null;
   items.forEach((it, i) => {
@@ -22343,7 +22284,6 @@ function mRender() {
   });
   /* par échéance : une section par bande, chaque tâche avec sa rubrique ; l'historique et la corbeille restent en bas */
   if (dateView()) {
-    if (secNotes) list.append(secNotes); /* par échéance : pas de section « Priorités », les notes restent en tête */
     const by = bandTops();
     let sh = 0;
     for (const [k, l, c] of BANDS) {
@@ -22362,7 +22302,7 @@ function mRender() {
         )
       );
     }
-    if (!sh && !(nv.length && !filter)) mVide(list);
+    if (!sh) mVide(list);
     mRenderTail(list);
     return;
   }
@@ -22404,7 +22344,6 @@ function mRender() {
       )
     );
   }
-  if (secNotes) list.append(secNotes);
   for (const g of groups) {
     if (urgTop()) g.todo = g.todo.filter(i => !inPrioRow(items[i]));
     if (ordre() !== 'main') g.todo = sortIdx(g.todo, (it, i) => ordreKey(it, i, urgKey(it)));
@@ -22441,8 +22380,73 @@ function mRender() {
       )
     );
   }
-  if (!shown && !(nv.length && !filter)) mVide(list);
+  if (!shown) mVide(list);
   mRenderTail(list);
+}
+/* 3.32 : une note de la page « Notes » du téléphone (plus de balayage : le glissement de côté change de page ;
+   Archiver et Supprimer restent dans l'appui long et dans la note ouverte) */
+function mNoteCarte(n) {
+  const c = document.createElement('div');
+  c.className = 'mnotec';
+  c.dataset.id = n.id;
+  const w = document.createElement('div');
+  w.className = 'when';
+  w.textContent = mStampShort(n.at);
+  const t = document.createElement('div');
+  t.className = 'tx';
+  t.innerHTML = noteView(n.text);
+  c.append(w, t);
+  /* note longue : « tout voir » la déplie sur place, sans l'ouvrir */
+  requestAnimationFrame(() => {
+    if (t.scrollHeight <= t.clientHeight + 2) return;
+    c.classList.add('long');
+    const mb = document.createElement('button');
+    mb.type = 'button';
+    mb.className = 'mmore tap';
+    const lab = () =>
+      (c.classList.contains('open') ? 'réduire' : 'tout voir') +
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    const set = open => {
+      c.classList.toggle('open', open);
+      t.style.maxHeight = open ? t.scrollHeight + 'px' : '';
+      mb.innerHTML = lab();
+      if (open) mNotesOpen.add(n.id);
+      else mNotesOpen.delete(n.id);
+    };
+    mb.onclick = e => {
+      e.stopPropagation();
+      set(!c.classList.contains('open'));
+      buzz('tick');
+    };
+    t.after(mb);
+    set(mNotesOpen.has(n.id));
+  });
+  if (n.links && n.links.length) {
+    const lk = mLinks(n.links);
+    lk.onclick = e => e.stopPropagation(); /* ouvrir le lien, pas la note */
+    c.append(lk);
+  }
+  if (AND) {
+    c.onclick = e => {
+      if (c.dataset.swiped || e.target.closest('a')) return; /* 3.16 : un lien dans la note s'ouvre, la note non */
+      mNoteDepuis = c.getBoundingClientRect(); /* 3.6 : la fiche grandit depuis la note */
+      mOpenNote(n.id);
+    };
+    mDragInit(c);
+  }
+  return c;
+}
+/** La page « Notes » du téléphone (3.32) : les notes seules, plus récentes en haut, sans titre de section. */
+function mRenderNotes(nv) {
+  const L = $('#mNotesL');
+  if (!L) return;
+  L.replaceChildren(...nv.map(mNoteCarte));
+  if (!nv.length) {
+    const e = document.createElement('div');
+    e.className = 'mempty';
+    e.textContent = rechActive() ? 'Aucune note ne correspond à «\u00a0' + rech.q.trim() + '\u00a0».' : 'Aucune note. Le «\u00a0+\u00a0» en crée une.';
+    L.append(e);
+  }
 }
 /* rien à montrer : pendant une recherche, seulement si l'historique n'a rien non plus */
 function mVide(list) {
@@ -22477,8 +22481,9 @@ function mRenderTail(list) {
   if (AND && $('#mAct').open) mFillAct();
   if (rechActive()) {
     rechSurligner();
-    rech.mChamp.compte(list.querySelectorAll('.mcard, .mnotec').length);
+    rech.mChamp.compte(document.querySelectorAll('#mList .mcard, #mNotesL .mnotec').length);
   }
+  mPagesMaj();
 }
 /* historique au téléphone : recherche, entrées par jour (les plus récentes d'abord), toucher pour le détail et « Remettre » */
 const mHS = { max: 30, q: '', open: null },
@@ -22653,7 +22658,7 @@ function mHistListe(box, H, tr, all) {
 function mFlashCard(id) {
   requestAnimationFrame(() => {
     const c = document.querySelector('.mcard[data-id="' + id + '"]');
-    if (!c) return;
+    if (!c || c.closest('.mpg.off')) return; /* 3.32 : sur l'autre page, rien à faire venir */
     const r = c.getBoundingClientRect();
     if (r.top < 60 || r.bottom > innerHeight - 40) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
     c.classList.remove('flash');
@@ -22674,6 +22679,18 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-05 10:30',
+    type: 'web',
+    v: '3.32.39',
+    t: 'Tâches d’un côté, notes de l’autre',
+    items: [
+      'Téléphone\u00a0: les tâches et les notes ont chacune leur page. Glisse vers la gauche pour passer aux notes, vers la droite pour revenir aux tâches\u00a0: la page suit ton doigt, et chacune reste où tu l’avais laissée. Les onglets «\u00a0Tâches\u00a0» et «\u00a0Notes\u00a0», en haut, marchent aussi.',
+      'Glisser une note ou une tâche faite sur le côté ne l’archive plus et ne la supprime plus\u00a0: c’est ce geste qui change de page. Pour archiver ou supprimer, appui long (ou dans la note ouverte). Une tâche faite a maintenant «\u00a0Archiver\u00a0» dans son appui long.',
+      'Sur la page des notes, le «\u00a0+\u00a0» crée directement une note. Une note créée depuis les tâches t’emmène sur la page des notes, où elle s’affiche en haut.',
+      'Dans la liste «\u00a0Rubriques\u00a0», «\u00a0Notes\u00a0→\u00a0» mène à la page des notes. L’appli rouvre sur la dernière page que tu regardais.'
+    ]
+  },
   {
     d: '2026-12-05 08:48',
     type: 'web',
@@ -24743,7 +24760,7 @@ function mEdit(id, fn, undoMsg) {
   mRender();
   if (undoMsg) mUndoToast(undoMsg);
 }
-/* une tâche faite part dans l'historique (glisser la carte, ou bouton de la fiche) */
+/* une tâche faite part dans l'historique (bouton de la fiche, appui long) */
 function mArchive(id) {
   const i = idx(id);
   if (i < 0) return;
@@ -24753,122 +24770,6 @@ function mArchive(id) {
   changed();
   mRender();
   mUndoToast('Rangée dans l’historique');
-}
-/* glisser sur le côté (téléphone) : la carte suit le doigt, en place ; derrière elle apparaît ce qui va se passer.
-   Vers la droite : ranger (historique pour une tâche faite, archives pour une note) ; vers la gauche : supprimer
-   (corbeille). Au-delà d'un tiers de la largeur : l'action, annulable ; sinon la carte revient. */
-const SW_ICON =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v10h14V9M10 13h4"/></svg>';
-const SW_TRASH =
-  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg>';
-function mSwipe(c, id) {
-  mSwipeAct(c, 'Archiver', () => mArchive(id), () => {
-    const i = idx(id);
-    if (i < 0) return;
-    const t = items[i].text;
-    snapshot();
-    trashBlock(i);
-    items.splice(i, blockEnd(i) - i);
-    normalize();
-    changed();
-    mRender();
-    mUndoToast('«\u00a0' + t + '\u00a0» supprimée');
-  });
-}
-function mSwipeAct(c, label, act, del) {
-  let x0 = null,
-    y0 = 0,
-    dx = 0,
-    mode = null,
-    bg = null,
-    go = false;
-  const lim = () => c.offsetWidth * 0.33;
-  const clean = () => {
-    if (bg) bg.remove();
-    bg = null;
-    c.classList.remove('swiping');
-  };
-  c.addEventListener(
-    'touchstart',
-    e => {
-      if (e.touches.length !== 1) return;
-      x0 = e.touches[0].clientX;
-      y0 = e.touches[0].clientY;
-      dx = 0;
-      mode = null;
-      go = false;
-    },
-    { passive: true }
-  );
-  c.addEventListener(
-    'touchmove',
-    e => {
-      if (x0 == null) return;
-      if (mDrag) {
-        x0 = null;
-        c.style.transform = '';
-        clean();
-        return;
-      }
-      const t = e.touches[0];
-      dx = t.clientX - x0;
-      const dy = t.clientY - y0;
-      if (!mode) {
-        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) mode = 'h';
-        else if (Math.abs(dy) > 12) mode = 'v';
-        if (mode === 'h') {
-          /* fond révélé derrière la carte, à sa place exacte : ranger à gauche (visible en glissant vers la droite), supprimer à droite */
-          const P = c.parentNode;
-          if (getComputedStyle(P).position === 'static') P.style.position = 'relative';
-          bg = document.createElement('div');
-          bg.className = 'swbg';
-          bg.innerHTML =
-            '<span class="sa">' + SW_ICON + label + '</span>' + (del ? '<span class="sd">Supprimer' + SW_TRASH + '</span>' : '');
-          bg.style.top = c.offsetTop + 'px';
-          bg.style.left = c.offsetLeft + 'px';
-          bg.style.width = c.offsetWidth + 'px';
-          bg.style.height = c.offsetHeight + 'px';
-          P.insertBefore(bg, c);
-          c.classList.add('swiping');
-        }
-      }
-      if (mode !== 'h') return;
-      c.style.transition = 'none';
-      c.style.transform = 'translateX(' + dx + 'px)';
-      bg.classList.toggle('swdel', dx < 0 && !!del);
-      bg.classList.toggle('right', dx < 0 && !del);
-      const g = Math.abs(dx) > lim();
-      if (g !== go) {
-        go = g;
-        bg.classList.toggle('go', g);
-        if (g) buzz(dx < 0 && del ? 'double' : 'tick');
-      }
-    },
-    { passive: true }
-  );
-  c.addEventListener('touchend', () => {
-    if (x0 == null) return;
-    x0 = null;
-    if (mode !== 'h') return;
-    c.dataset.swiped = '1';
-    setTimeout(() => {
-      delete c.dataset.swiped;
-    }, 400);
-    if (Math.abs(dx) > lim()) {
-      c.style.transition = 'transform .18s,opacity .18s';
-      c.style.transform = 'translateX(' + (dx > 0 ? '' : '-') + '110%)';
-      c.style.opacity = '0';
-      const f = dx < 0 && del ? del : act;
-      setTimeout(() => {
-        clean();
-        f();
-      }, 170);
-    } else {
-      c.style.transition = 'transform .18s';
-      c.style.transform = '';
-      setTimeout(clean, 180);
-    }
-  });
 }
 /* ---------- déplacer une tâche (appui long sur sa carte) ----------
    Les rubriques se replient en grosses cibles au-dessus de l'écran ; celle de la tâche reste ouverte
@@ -26630,6 +26531,7 @@ function mInitNotes() {
     $('#mNote').close();
     mRender();
     toast('Note enregistrée');
+    mNoteAjoutee();
   };
   /* bouton retour d'Android : on sort sans enregistrer (choix de François), mais rien n'est perdu pour autant :
      « Rétablir » pendant quelques secondes remet ce qui avait été écrit */
@@ -26645,6 +26547,7 @@ function mInitNotes() {
         changed();
         mRender();
         toast('Note enregistrée');
+        mNoteAjoutee();
       }
     } else if (mNoteId) {
       const id = mNoteId,
@@ -26675,6 +26578,7 @@ function mInitNotes() {
           changed();
           mRender();
           toast('Note rétablie');
+          mNoteAjoutee();
         },
         6000
       );
@@ -26739,6 +26643,8 @@ function mCtxEntrees(c) {
   const it = () => items[idx(id)];
   return [
     ['Copier', () => idx(id) >= 0 && mCopyText(blockText(idx(id)), null, false, false).then(ok => ok && toast('Tâche copiée'))],
+    /* 3.32 : le balayage d'une tâche faite a cédé la place au changement de page ; l'archiver passe par ici */
+    ...(it() && it().state === 'fait' ? [['Archiver', () => mArchive(id)]] : []),
     [
       it() && it().important ? 'Plus importante' : 'Importante',
       () =>
@@ -27667,6 +27573,13 @@ function initMobile() {
     document.body.classList.add('app');
   }
   $('#mAdd').onclick = e => {
+    if (AND && mPage() === 'notes') {
+      /* 3.32 : sur la page des notes, le « + » crée une note, sans menu */
+      e.stopPropagation();
+      buzz('tick');
+      mOpenNote(null, '');
+      return;
+    }
     if (AND) {
       /* comme au PC : le « + » tourne et déploie nouvelle rubrique, nouvelle note, nouvelle tâche */
       e.stopPropagation();
@@ -28182,7 +28095,7 @@ function placerBande() {
   if (!b) return;
   const top = hautEntete(),
     src = !b.hidden && el && !el.hidden ? el.querySelector('.erow[data-id="' + (b.querySelector('.erow') || {}).dataset?.id + '"]') : null,
-    on = !!src && src.getBoundingClientRect().top <= top + 0.5;
+    on = !!src && !document.body.classList.contains('mp-notes') && src.getBoundingClientRect().top <= top + 0.5; /* 3.32 : page des notes, rien de figé */
   b.style.top = top + 'px';
   if (on !== b.classList.contains('on')) {
     b.classList.toggle('on', on);
@@ -29274,7 +29187,7 @@ function placerSommaire() {
   const t = $('#msom');
   if (!t || !MOBILE) return;
   const ligne = mHautColle(),
-    s = $('#m').hidden || seedShown ? null : mSectionCourante(ligne);
+    s = $('#m').hidden || seedShown || document.body.classList.contains('mp-notes') ? null : mSectionCourante(ligne);
   document.body.classList.toggle('msom-on', !!s); /* la languette « +N ▴ » de l'échéance se retire : elle chevaucherait */
   if (!s) {
     t.classList.remove('on');
@@ -29338,6 +29251,17 @@ function ouvrirSommaire() {
       '</span>';
     L.append(b);
   }
+  /* 3.32 : les notes ont leur page ; l'entrée y mène, avant l'historique et la corbeille */
+  {
+    const b = document.createElement('button'),
+      n = notes.filter(noteVisible).length;
+    b.type = 'button';
+    b.className = 'msomi msompage';
+    b.dataset.page = 'notes';
+    b.style.setProperty('--c', 'var(--note-dot)');
+    b.innerHTML = '<span class="dot"></span><span class="nm">Notes</span><span class="al"></span><span class="n">' + (n || '') + '</span><span class="car">→</span>';
+    L.insertBefore(b, L.querySelector('.msomi.bas'));
+  }
   $('#mSomHaut').textContent = $('#mRadar').hidden ? '↑ En haut de la page' : '↑ En haut, les échéances';
   d.showModal();
   const c = L.querySelector('.cur');
@@ -29353,6 +29277,7 @@ function ouvrirSommaire() {
     const b = e.target.closest('.msomi');
     if (!b) return;
     d.close();
+    if (b.dataset.page) return mAllerPage(b.dataset.page, { anim: true });
     mAllerSection(b.dataset.key);
   });
   $('#mSomHaut').addEventListener('click', () => {
@@ -29424,6 +29349,249 @@ function ouvrirSommaire() {
   d.addEventListener('touchend', fin);
   d.addEventListener('touchcancel', fin);
   d.addEventListener('close', () => remettre(false));
+})();
+/* ---------- deux pages au téléphone : Tâches et Notes (3.32, François, 05/12/2026) ----------
+   « Sur le téléphone, j'aimerais qu'un glissement horizontal me permette de passer des tâches aux notes et
+   vice-versa, plutôt que de tout avoir sur la même page. » Les deux pages sont rendues (mRender) ; celle qu'on
+   regarde est dans le fil de la page et défile avec elle, l'autre est posée à part (fixe, cachée, inerte).
+   Un geste de côté fait suivre la page au doigt ; la voisine entre par le bord, à l'endroit où on l'avait laissée
+   (chaque page garde son défilement). Au-delà d'un tiers de la largeur, ou d'un geste vif : elle bascule ;
+   sinon elle revient. Vers l'extérieur (droite sur Tâches, gauche sur Notes) : un léger ressort, sans effet.
+   Les onglets du haut suivent le doigt et basculent aussi au toucher. L'échéance figée et le titre de section collé
+   appartiennent à la page des tâches : ils partent avec elle. */
+
+const mPgScroll = { taches: 0, notes: 0 };
+let mPgAnim = null; /* glissement en cours (doigt ou animation) */
+let mPgFin = 0; /* heure du dernier glissement : le toucher qui l'a fait n'ouvre rien */
+
+/** La page affichée au téléphone : « taches » ou « notes » (gardée avec l'état de l'écran). */
+function mPage() {
+  return mState.page === 'notes' && mHasData() ? 'notes' : 'taches';
+}
+const mPgEl = p => $(p === 'notes' ? '#mPgN' : '#mPgT');
+const mPgAutre = p => (p === 'notes' ? 'taches' : 'notes');
+const mPgReduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Ce qui suit la page des tâches quand elle glisse : l'échéance figée et le titre de section collé. */
+const mPgSuiveurs = () => [$('#ebande'), $('#msom')].filter(Boolean);
+
+/** Onglets et pages à jour : page en vue, nombres, page cachée inerte. */
+function mPagesMaj() {
+  const nav = $('#mPages');
+  if (!nav || !MOBILE) return;
+  const p = mPage(),
+    data = mHasData();
+  nav.hidden = !data;
+  document.body.classList.toggle('mp-notes', p === 'notes');
+  for (const b of nav.querySelectorAll('[data-page]')) {
+    const on = b.dataset.page === p;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  const nN = $('#mNotesL').querySelectorAll('.mnotec').length,
+    nT = $('#mList').querySelectorAll('.mcard').length;
+  $('#mPgBN b').textContent = nN ? ' ' + nN : '';
+  $('#mPgBT b').textContent = rechActive() ? ' ' + nT : ''; /* pendant une recherche : ce qu'on trouve de chaque côté */
+  if (!mPgAnim) {
+    nav.style.setProperty('--mp', p === 'notes' ? 1 : 0);
+    for (const q of ['taches', 'notes']) {
+      const el = mPgEl(q),
+        off = q !== p;
+      el.classList.toggle('off', off);
+      el.inert = off;
+    }
+  }
+}
+
+/* le glissement : a = page en vue, b = la voisine, dir = sens du doigt qui mène à la voisine (-1 : vers la gauche) */
+function mPgDebut() {
+  const cur = mPage(),
+    nxt = mPgAutre(cur),
+    a = mPgEl(cur),
+    b = mPgEl(nxt),
+    box = $('#mPgs'),
+    r = box.getBoundingClientRect(),
+    docTop = r.top + scrollY;
+  mPgScroll[cur] = scrollY;
+  b.classList.add('pret'); /* son contenu se dessine, et se mesure */
+  /* la voisine, à l'endroit où on l'a laissée (sans dépasser ce que la page permettra de défiler) */
+  const pad = parseFloat(getComputedStyle($('#m')).paddingBottom) || 0,
+    max = Math.max(0, docTop + b.offsetHeight + pad - innerHeight),
+    sN = Math.min(mPgScroll[nxt], max);
+  mPgScroll[nxt] = sN;
+  b.style.top = docTop - sN + 'px';
+  b.style.left = r.left + 'px';
+  b.style.width = r.width + 'px';
+  const g = { cur, nxt, a, b, dir: cur === 'taches' ? -1 : 1, W: r.width || innerWidth, v: 0 };
+  mPgAnim = g;
+  mPgPoser(g, 0, false);
+  return g;
+}
+/** Pose les deux pages pour un décalage dx du doigt (avec ou sans transition). */
+function mPgPoser(g, dx, anim) {
+  let v = dx;
+  const versVoisine = Math.sign(dx) === g.dir;
+  if (!versVoisine) v = Math.max(-40, Math.min(40, dx * 0.2)); /* ressort : rien de ce côté */
+  g.v = v;
+  const t = anim && !mPgReduit() ? 'translate .26s cubic-bezier(.2,.8,.25,1)' : 'none';
+  const nav = $('#mPages');
+  g.b.classList.toggle('peek', versVoisine || anim);
+  for (const el of [g.a, g.b, ...mPgSuiveurs()]) el.style.transition = t;
+  document.body.classList.toggle('mp-glisse', !anim); /* le trait des onglets suit le doigt sans retard */
+  g.a.style.translate = v + 'px 0';
+  g.b.style.translate = v - g.dir * g.W + 'px 0';
+  if (g.cur === 'taches') for (const el of mPgSuiveurs()) el.style.translate = v + 'px 0';
+  const pos = (g.cur === 'notes' ? 1 : 0) - v / g.W;
+  nav.style.setProperty('--mp', Math.max(0, Math.min(1, pos)));
+}
+function mPgNettoyer(g) {
+  for (const el of [g.a, g.b, ...mPgSuiveurs()]) {
+    el.style.transition = '';
+    el.style.translate = '';
+  }
+  g.b.classList.remove('peek', 'pret');
+  g.b.style.top = g.b.style.left = g.b.style.width = '';
+  document.body.classList.remove('mp-glisse');
+  mPgAnim = null;
+}
+/** Fin du glissement : basculer sur la voisine, ou revenir. */
+function mPgFinir(g, bascule, immediat) {
+  const fin = () => {
+    mPgNettoyer(g);
+    if (bascule) {
+      mState.page = g.nxt;
+      mstore.set(MKEY + '-ui', mState);
+      mPagesMaj(); /* la voisine entre dans le fil de la page, l'autre se pose à part */
+      scrollTo({ top: mPgScroll[g.nxt], behavior: 'instant' });
+      placerBande();
+      if (typeof placerSommaire === 'function') placerSommaire();
+    } else mPagesMaj();
+  };
+  if (bascule) buzz('tick');
+  if (immediat || mPgReduit()) return fin();
+  mPgPoser(g, bascule ? g.dir * g.W : 0, true);
+  setTimeout(fin, 270);
+}
+/** Aller sur une page (onglet, feuille « Rubriques », note créée). */
+function mAllerPage(p, o = {}) {
+  if (!MOBILE || mPgAnim) return;
+  if (o.haut) mPgScroll[p] = 0;
+  if (p === mPage()) {
+    if (o.haut) scrollTo({ top: 0, behavior: mPgReduit() ? 'auto' : 'smooth' });
+    return;
+  }
+  const g = mPgDebut();
+  if (o.anim === false) return mPgFinir(g, true, true);
+  requestAnimationFrame(() => mPgFinir(g, true));
+}
+/** Une note vient d'être créée : on la montre, en haut de la page des notes. */
+function mNoteAjoutee() {
+  const flash = () =>
+    requestAnimationFrame(() => {
+      const c = $('#mNotesL .mnotec');
+      if (!c) return;
+      c.classList.remove('flash');
+      void c.offsetWidth;
+      c.classList.add('flash');
+      setTimeout(() => c.classList.remove('flash'), 1900);
+    });
+  if (mPage() === 'notes') {
+    if (scrollY > 0) scrollTo({ top: 0, behavior: mPgReduit() ? 'auto' : 'smooth' });
+    return flash();
+  }
+  mAllerPage('notes', { anim: true, haut: true });
+  setTimeout(flash, mPgReduit() ? 0 : 300);
+}
+
+/** Le toucher part-il d'un élément qui défile déjà de côté (frise, puces, tableau dans une note) ? */
+function mPgDefileDeCote(t) {
+  for (let el = t; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const ox = getComputedStyle(el).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return true;
+    }
+  }
+  return false;
+}
+
+(function () {
+  const box = $('#mPgs'),
+    nav = $('#mPages');
+  if (!box || !nav) return;
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('[data-page]');
+    if (!b) return;
+    if (b.dataset.page === mPage()) {
+      /* l'onglet de la page en vue : on remonte en haut */
+      if (scrollY > 0) scrollTo({ top: 0, behavior: mPgReduit() ? 'auto' : 'smooth' });
+      return;
+    }
+    mAllerPage(b.dataset.page, { anim: true });
+  });
+  let t0 = null; /* {x, y, pts, g} */
+  /* le geste vaut sur tout l'écran de l'appli (#m, au moins haut comme l'écran : une page de notes courte laisse du
+     vide dessous), hors fenêtres et « + » ; pas sur tout le document : la feuille « Rubriques » a ses propres gestes */
+  const zone = $('#m');
+  const occupe = () =>
+    !MOBILE || !mHasData() || mPgAnim || document.querySelector('dialog[open]') || mDrag || mCtx || $('#mDrag');
+  zone.addEventListener(
+    'touchstart',
+    e => {
+      t0 = null;
+      if (e.touches.length !== 1 || occupe() || mPgDefileDeCote(e.target) || (e.target.closest && e.target.closest('dialog,#mFabMenu,#mAdd,#mCtx'))) return;
+      const t = e.touches[0];
+      t0 = { x: t.clientX, y: t.clientY, pts: [[e.timeStamp, t.clientX]], g: null };
+    },
+    { passive: true }
+  );
+  zone.addEventListener(
+    'touchmove',
+    e => {
+      if (!t0) return;
+      const t = e.touches[0],
+        dx = t.clientX - t0.x,
+        dy = t.clientY - t0.y;
+      if (!t0.g) {
+        if (mDrag || mCtx) return (t0 = null);
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          t0.x = t.clientX; /* la page part d'ici : pas de saut */
+          t0.g = mPgDebut();
+        } else if (Math.abs(dy) > 10) return (t0 = null);
+        else return;
+      }
+      if (e.cancelable) e.preventDefault();
+      t0.pts.push([e.timeStamp, t.clientX]);
+      while (t0.pts.length > 2 && e.timeStamp - t0.pts[0][0] > 100) t0.pts.shift();
+      mPgPoser(t0.g, t.clientX - t0.x, false);
+    },
+    { passive: false }
+  );
+  const fin = e => {
+    if (!t0 || !t0.g) return (t0 = null);
+    const g = t0.g,
+      p = t0.pts,
+      dt = p.length > 1 ? p[p.length - 1][0] - p[0][0] : 0,
+      vx = dt > 0 ? (p[p.length - 1][1] - p[0][1]) / dt : 0,
+      vers = Math.sign(g.v) === g.dir;
+    const bascule =
+      e.type !== 'touchcancel' && vers && (Math.abs(g.v) > g.W / 3 || (Math.abs(g.v) > 30 && Math.sign(vx) === g.dir && Math.abs(vx) > 0.5));
+    t0 = null;
+    mPgFin = Date.now(); /* seulement après un vrai glissement du doigt */
+    mPgFinir(g, bascule);
+  };
+  zone.addEventListener('touchend', fin);
+  zone.addEventListener('touchcancel', fin);
+  /* le toucher qui a fait glisser la page n'ouvre ni carte ni note ; un nouveau toucher, lui, compte */
+  zone.addEventListener('pointerdown', () => (mPgFin = 0), true);
+  zone.addEventListener(
+    'click',
+    e => {
+      if (Date.now() - mPgFin < 400) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true
+  );
 })();
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
