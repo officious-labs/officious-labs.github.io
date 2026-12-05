@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204222228">
+<meta name="officious-page" content="20261205074515">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -7963,6 +7963,7 @@ body.msom-on #ebande .efplus {
   background: rgba(0, 0, 0, 0.3);
 }
 .msomhd {
+  touch-action: none; /* 3.31.38 : on y glisse vers le bas pour rabattre la feuille */
   position: sticky;
   top: 0;
   display: flex;
@@ -7974,7 +7975,7 @@ body.msom-on #ebande .efplus {
 .msomhd::before {
   content: '';
   position: absolute;
-  top: 0.35rem;
+  top: 0.4rem;
   left: 50%;
   width: 2.4rem;
   height: 4px;
@@ -8118,8 +8119,8 @@ body.msom-on #ebande .efplus {
 <nav id="rubBar" aria-label="Aller à une rubrique" hidden></nav>
 <div class="banner" id="banner" hidden></div>
 <main id="main"><div id="inbox" hidden></div><div id="list"></div></main>
-<div id="msom" aria-label="Section en cours : toucher pour le sommaire"></div>
-<dialog id="mSom" aria-label="Sommaire"><div class="msomhd"><strong>Sommaire</strong><button type="button" id="mSomX" aria-label="Fermer">✕</button></div><button type="button" id="mSomHaut" class="msomhaut">↑ En haut, les échéances</button><div id="mSomL"></div></dialog>
+<div id="msom" aria-label="Section en cours : toucher pour la liste des rubriques"></div>
+<dialog id="mSom" aria-label="Rubriques"><div class="msomhd"><strong>Rubriques</strong><button type="button" id="mSomX" aria-label="Fermer">✕</button></div><button type="button" id="mSomHaut" class="msomhaut">↑ En haut, les échéances</button><div id="mSomL"></div></dialog>
 <div id="ebande" role="navigation" aria-label="Prochaines échéances" aria-hidden="true" hidden></div>
 <dialog id="echNew" class="s-plein"><form method="dialog" id="echForm">
   <div class="enhd"><strong>Nouvelle échéance</strong><button type="button" class="enx" aria-label="Fermer">✕</button></div>
@@ -22674,6 +22675,16 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-05 08:48',
+    type: 'web',
+    v: '3.31.38',
+    t: 'Rubriques, et la poignée qui marche',
+    items: [
+      'Téléphone\u00a0: la liste qui s’ouvre en touchant le titre collé s’appelle «\u00a0Rubriques\u00a0».',
+      'Sa poignée fonctionne\u00a0: glisse vers le bas (depuis la poignée, ou depuis la liste quand elle est tout en haut), la feuille suit ton doigt\u00a0; lâche-la assez bas, ou d’un geste vif, et elle se rabat. Lâchée trop tôt, elle remonte.'
+    ]
+  },
+  {
     d: '2026-12-04 23:25',
     type: 'web',
     v: '3.31.37',
@@ -29233,7 +29244,7 @@ function pageArchivePdf(annee, entrees) {
   }
   return { titre: 'Suivi tâches et régie ' + annee, colonneChiffres: 0.42, blocs };
 }
-/* ---------- sommaire du téléphone (3.31, choix B de François, 04/12/2026) ----------
+/* ---------- sommaire du téléphone, « Rubriques » à l'écran (3.31, choix B de François, 04/12/2026) ----------
    En haut de l'écran, rien ne change (les puces des rubriques). En descendant, le titre de la section où l'on est
    (« ● Commandes · 30 ») reste collé sous l'échéance figée : c'est une copie de son vrai titre, posée là où il arrive,
    comme la ligne de l'échéance (la relève ne se voit pas). Le toucher ouvre une feuille depuis le bas, le sommaire :
@@ -29278,7 +29289,7 @@ function placerSommaire() {
     t._sig = sig;
     t.dataset.key = key;
     t.innerHTML =
-      '<button type="button" class="msech" title="Sommaire" aria-haspopup="dialog"><span class="dot"></span><span class="nm">' +
+      '<button type="button" class="msech" title="Rubriques" aria-haspopup="dialog"><span class="dot"></span><span class="nm">' +
       h.querySelector('.nm').innerHTML +
       '</span><span class="al">' +
       escHtml(al) +
@@ -29349,6 +29360,70 @@ function ouvrirSommaire() {
     scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
   $('#mSomX').addEventListener('click', () => d.close());
+})();
+
+/* 3.31.38 (François : « une poignée […] suggère qu'on peut rabattre la liste, mais rien ne se passe ») : la feuille
+   suit le doigt vers le bas, depuis la poignée et le titre, ou depuis la liste quand elle est tout en haut ; lâchée
+   au-delà du quart de sa hauteur (ou d'un geste vif vers le bas), elle se rabat et se ferme ; sinon elle remonte. */
+(function () {
+  const d = $('#mSom');
+  if (!d) return;
+  let g = null;
+  const remettre = anim => {
+    d.style.transition = anim ? 'transform 0.18s ease-out' : '';
+    d.style.transform = '';
+  };
+  d.addEventListener(
+    'touchstart',
+    e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0],
+        surTete = !!e.target.closest('.msomhd') && !e.target.closest('#mSomX');
+      if (!surTete && d.scrollTop > 0) return; /* liste défilée : le geste la fait défiler, comme avant */
+      g = { y0: t.clientY, x0: t.clientX, t0: Date.now(), dy: 0, actif: false, tete: surTete };
+    },
+    { passive: true }
+  );
+  d.addEventListener(
+    'touchmove',
+    e => {
+      if (!g) return;
+      const t = e.touches[0],
+        dy = t.clientY - g.y0;
+      if (!g.actif) {
+        if (Math.abs(dy) < 6 && Math.abs(t.clientX - g.x0) < 6) return; /* pas encore décidé */
+        if (dy <= 0 || Math.abs(t.clientX - g.x0) > dy) {
+          g = null; /* vers le haut ou de côté : la liste défile, pas pour nous */
+          return;
+        }
+        g.actif = true;
+        d.style.transition = 'none';
+      }
+      g.dy = Math.max(0, dy);
+      d.style.transform = 'translateY(' + g.dy + 'px)';
+      if (e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
+  const fin = () => {
+    if (!g) return;
+    const { dy, t0, actif } = g;
+    g = null;
+    if (!actif) return;
+    const vif = dy / Math.max(1, Date.now() - t0) > 0.6;
+    if (dy > d.offsetHeight / 4 || (vif && dy > 30)) {
+      d.style.transition = 'transform 0.16s ease-in';
+      d.style.transform = 'translateY(100%)';
+      buzz('tick');
+      setTimeout(() => {
+        d.close();
+        remettre(false);
+      }, 160);
+    } else remettre(true);
+  };
+  d.addEventListener('touchend', fin);
+  d.addEventListener('touchcancel', fin);
+  d.addEventListener('close', () => remettre(false));
 })();
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
