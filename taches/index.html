@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261207123247">
+<meta name="officious-page" content="20261207174127">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -1202,34 +1202,9 @@ main {
   padding-bottom: 0.05rem;
 }
 
-.colheads {
-  display: grid;
-  grid-template-columns: repeat(var(--ncol), 1fr);
-  gap: 0.8rem;
-  position: sticky;
-  top: calc(var(--hh, 2.6rem) + var(--rh, 0px) + var(--bh, 0px)); /* sous le radar et la barre des rubriques (3.4.1) */
-  z-index: 4;
-  background: var(--bg);
-  padding: 0.45rem 0 0.35rem;
-  margin-bottom: 0.8rem;
-  border-bottom: 1px solid var(--line);
-}
-.colheads div {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding-left: 0.3rem;
-}
-.colheads span {
-  font-weight: 400;
-  margin-left: 0.35rem;
-  opacity: 0.8;
-}
 .cells {
   display: grid;
-  grid-template-columns: repeat(var(--ncol), 1fr);
+  grid-template-columns: minmax(0, 1fr); /* 3.35 : une seule colonne de tâches */
   gap: 0.8rem;
   margin-top: 0.5rem;
   align-items: stretch;
@@ -1252,17 +1227,14 @@ main {
   outline-offset: 1px;
   background: color-mix(in srgb, var(--accent) 12%, var(--bg));
 }
-.cell[data-state='fait'] {
-  background: color-mix(in srgb, var(--muted) 6%, transparent);
-}
-.cell[data-state='fait'] .card {
+.cell > .card.faite {
   opacity: 0.55;
   filter: saturate(0.35);
 }
-.cell[data-state='fait'] .card:hover {
+.cell > .card.faite:hover {
   opacity: 0.85;
 }
-.cell[data-state='fait'] .row.top .txt {
+.cell > .card.faite .row.top .txt {
   font-weight: 500;
 }
 .vider {
@@ -2114,6 +2086,35 @@ body:not(.mobile) .halo.retard {
 .meta .rel {
   margin-top: 0;
 }
+/* 3.35 : tâche en attente, « ⏳ Mairie · 10 déc. » en une pastille, et carte en retrait (pas dans ma main) */
+.meta.joint {
+  gap: 0;
+}
+.meta.joint .who {
+  border-radius: 999px 0 0 999px;
+  padding-right: 0.45rem;
+}
+.meta.joint .rel {
+  border-radius: 0 999px 999px 0;
+  border-left: none;
+  font-size: 0.8rem;
+  padding: 0.05rem 0.6rem 0.05rem 0.45rem;
+  background: color-mix(in srgb, var(--c) 10%, var(--bg));
+  color: var(--fg);
+}
+.meta.joint .rel::before {
+  content: '·';
+  margin-right: 0.35rem;
+  color: var(--muted);
+}
+.cell > .card.attente:not(.late) {
+  background: color-mix(in srgb, var(--c) 4%, var(--bg));
+  border-style: dashed;
+  border-left: 4px dotted color-mix(in srgb, var(--c) 70%, transparent);
+}
+.cell > .card.attente:not(.late) .row.top .txt {
+  color: color-mix(in srgb, var(--fg) 72%, var(--bg));
+}
 .who {
   font-size: 0.8rem;
   font-weight: 700;
@@ -2401,6 +2402,15 @@ body.mobile #fabMenu {
   border-left: 4px solid var(--c);
   border-radius: 8px;
   padding: 0.5rem 0.7rem;
+}
+/* 3.35 : tâche en attente dans sa rubrique, en retrait (pas dans ma main) */
+.mcard.attente:not(.late):not(.urgent):not(.important) {
+  background: color-mix(in srgb, var(--c) 4%, var(--bg));
+  border-style: dashed;
+  border-left: 4px dotted color-mix(in srgb, var(--c) 70%, transparent);
+}
+.mcard.attente:not(.late) .mct {
+  color: color-mix(in srgb, var(--fg) 75%, var(--bg));
 }
 .mcard.urgent {
   border-color: #c4524a;
@@ -7840,24 +7850,176 @@ sup {
   scroll-margin-bottom: 3.6rem;
 }
 
-/* 3.28 (François : « mettre les tâches prioritaires avant les notes ») : au PC, hors vue par échéance, la rangée
-   « Priorités » passe au-dessus du bandeau des notes à trier. Ordre d'affichage seulement : #inbox reste hors de #list
-   (ses gestes ne passent pas par ceux de la liste) ; #list s'efface de la mise en page (display: contents). */
-body:not(.mobile):not(.dateview) main {
-  display: flex;
+/* 3.35 (François, 07/12) : plus de colonnes d’état, les notes dans un volet à droite des tâches (remplace l’ordre
+   de la 3.28 : la rangée « Priorités » est de nouveau en tête de #list, et les notes ont leur colonne).
+   #inbox reste hors de #list (ses gestes ne passent pas par ceux de la liste). */
+#pcOnglets {
+  display: none;
+}
+body:not(.mobile) main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(19rem, 34%, 27rem);
+  column-gap: 1.4rem;
+  align-items: start;
+}
+body:not(.mobile) main > #list {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+body:not(.mobile) main > #inbox {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: calc(var(--hh, 2.6rem) + var(--rh, 0px) + var(--bh, 0px) + 0.6rem);
+  max-height: calc(100vh - var(--hh, 2.6rem) - var(--rh, 0px) - var(--bh, 0px) - 1.4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  scrollbar-width: thin;
+}
+/* note ouverte (en grand, position fixe) : le volet cesse d’être collant le temps de l’écriture, sinon il formerait
+   un bloc à part et passerait tout entier devant le voile (la note, refermée, remonte de toute façon en tête) */
+body:not(.mobile) main > #inbox.noting {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+body:not(.mobile) #inbox .ihd {
+  align-items: center;
+  margin-bottom: 0.15rem;
+}
+body:not(.mobile) #inbox .ihd strong {
+  font-size: 0.95rem;
+}
+#inbox .inb {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.42rem;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--note-bar) 35%, var(--bg));
+  color: var(--fg);
+}
+#inbox .hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.35;
+  margin: 0 0 0.6rem;
+}
+#inbox.empty .hint {
+  margin: 0;
+}
+#inbox .iplie {
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 0.15rem 0.25rem;
+  border-radius: 6px;
+  line-height: 0;
+}
+#inbox .iplie:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--note-bar) 25%, transparent);
+}
+body:not(.mobile) #inbox .inotes {
   flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
 }
-body:not(.mobile):not(.dateview) #list {
-  display: contents;
+body:not(.mobile) #inbox .inote:not(.plein) {
+  width: auto;
+  min-width: 0;
 }
-body:not(.mobile):not(.dateview) #list > .colheads {
-  order: -3;
+#inbox .irail {
+  display: none;
 }
-body:not(.mobile):not(.dateview) #list > .urglane {
-  order: -2;
+@media (min-width: 901px) {
+  body.volet-replie:not(.mobile) main {
+    grid-template-columns: minmax(0, 1fr) 2.6rem;
+  }
+  body.volet-replie:not(.mobile) main > #inbox {
+    padding: 0;
+    border: none;
+    background: none;
+    overflow: visible;
+  }
+  body.volet-replie:not(.mobile) #inbox > :not(.irail) {
+    display: none;
+  }
+  body.volet-replie:not(.mobile) #inbox .irail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: 2.6rem;
+    padding: 0.9rem 0;
+    border: 1px dashed var(--note-bar);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--note-bg) 45%, var(--bg));
+    color: var(--fg);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: var(--s-cur-pointer);
+  }
+  body.volet-replie:not(.mobile) #inbox .irail:hover {
+    border-style: solid;
+    background: color-mix(in srgb, var(--note-bg) 75%, var(--bg));
+  }
+  #inbox .irl {
+    writing-mode: vertical-rl;
+    letter-spacing: 0.04em;
+  }
+  #inbox .irail .inb {
+    margin: 0;
+  }
 }
-body:not(.mobile):not(.dateview) main > #inbox {
-  order: -1;
+/* écran étroit (Edge en demi-écran) : deux onglets, comme au téléphone */
+@media (max-width: 900px) {
+  body:not(.mobile) #pcOnglets {
+    display: flex;
+    position: sticky;
+    top: var(--hh, 2.6rem);
+    z-index: 4;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  #pcOnglets button {
+    flex: 1;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    padding: 0.55rem 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  #pcOnglets button.on {
+    color: var(--fg);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+  }
+  #pcOnglets span {
+    font-weight: 400;
+    margin-left: 0.2rem;
+  }
+  body:not(.mobile) main {
+    display: block;
+  }
+  body:not(.mobile):not(.pc-notes) main > #inbox,
+  body.pc-notes:not(.mobile) main > #list,
+  body.pc-notes:not(.mobile) #rubBar {
+    display: none;
+  }
+  body:not(.mobile) main > #inbox {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  body:not(.mobile) #inbox .iplie {
+    display: none;
+  }
 }
 
 /* ---- 3.31 : sommaire du téléphone (choix B de François) : titre de section collé, feuille du sommaire ---- */
@@ -8115,12 +8277,12 @@ body.mp-notes #msom {
     <li><kbd>Entrée</kbd> valide la tâche ; <kbd>Alt</kbd>+<kbd>Entrée</kbd> ajoute une ligne en dessous (sur une ligne vide décalée, la ressort en nouvelle tâche)</li>
     <li><kbd>Maj</kbd>+<kbd>Entrée</kbd> ou ✎ au survol : commentaire de la tâche ; dedans, <kbd>Entrée</kbd> va à la ligne, <kbd>Échap</kbd> revient à la tâche, le vider le supprime</li>
     <li><kbd>Tab</kbd> / <kbd>Maj</kbd>+<kbd>Tab</kbd> faire / défaire une sous-tâche</li>
-    <li><kbd>Ctrl</kbd>+<kbd>Entrée</kbd> ou clic sur le rond : cocher. Une sous-tâche reste barrée dans sa tâche ; la tâche passe dans « Fait » (re-cliquer la ressort). « Vider » range les tâches faites de la rubrique dans l’historique</li>
+    <li><kbd>Ctrl</kbd>+<kbd>Entrée</kbd> ou clic sur le rond : cocher. Une sous-tâche reste barrée dans sa tâche ; la tâche descend en bas de sa rubrique, barrée et pâle, jusqu’à l’archivage du surlendemain (re-cliquer la ressort). « Vider » range les tâches faites de la rubrique dans l’historique</li>
     <li>Glisser une tâche depuis n’importe quel endroit (la main) ; <strong>double-clic</strong> pour écrire dedans ; une fois dans la tâche, la souris sélectionne le texte. Une sous-tâche se glisse par sa poignée ⋮⋮, une rubrique par son titre. Lâchée au milieu d’une autre tâche (qui s’encadre), une tâche en devient la sous-tâche. <kbd>Échap</kbd> annule le glisser</li>
     <li><strong>Menu volant</strong> : une tâche glissée hors de sa rubrique, ou une note hors du bandeau des notes, grise la page et fait apparaître les rubriques en arc (plus « Importante » pour une tâche) ; survoler une rubrique déploie ses tâches. Lâcher sur une rubrique : la note devient tâche, la tâche y est rangée ; sur une tâche : sous-tâche (et pour une note, au choix, commentaire). Une fois le menu ouvert, toute la page est grisée (pour ranger dans sa rubrique ou entre les notes, rester dedans) ; ailleurs ou <kbd>Échap</kbd> : rien ne change</li>
     <li><strong>Clic droit</strong> sur une tâche, une sous-tâche, une note, un titre de rubrique ou une case vide : toutes les actions (état, importante, échéance, rubrique, couleur, sous-tâche, commentaire, lien, dupliquer, copier, supprimer…). Au clavier pendant l’écriture : touche Menu ou <kbd>Maj</kbd>+<kbd>F10</kbd>. Pendant l’écriture, le clic droit garde le menu d’Edge (correcteur)</li>
-    <li><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> passer la tâche dans la colonne précédente / suivante</li>
-    <li><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd> monter / descendre dans la colonne</li>
+    <li><kbd>Alt</kbd>+<kbd>→</kbd> mettre la tâche « en attente » de quelqu’un (on te demande qui) ; <kbd>Alt</kbd>+<kbd>←</kbd> la reprendre en main. Une tâche en attente reste dans sa rubrique, en retrait et en bas, avec ⏳ et la date de relance</li>
+    <li><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd> monter / descendre dans la rubrique</li>
     <li>« + Nouvelle rubrique » en bas, ou <kbd>#</kbd> + espace en début de ligne : nouvelle rubrique ; × au survol de son titre : la supprimer (ses tâches vont dans « Hors rubrique ») ; clic sur sa pastille : couleur de la rubrique et de ses tâches. Une tâche peut avoir sa propre couleur (pastille multicolore au survol)</li>
     <li>Ce qui suit « &nbsp;:&nbsp;» dans une ligne s’affiche en gris</li>
     <li>× au survol ou <kbd>Alt</kbd>+<kbd>Suppr</kbd> : supprimer une tâche (et ses sous-tâches) sans la valider ni l’archiver</li>
@@ -14762,12 +14924,14 @@ function makeRow(it) {
       r = document.createElement('button');
     r.className = 'rel' + (late ? ' late' : '');
     r.tabIndex = -1;
+    /* 3.35 : en attente, personne et relance en une seule pastille « ⏳ Mairie · 10 déc. » */
     r.textContent = late
       ? it.relance === todayISO()
         ? '⏰ à relancer aujourd’hui'
         : '⏰ à relancer depuis le ' + shortDate(it.relance)
-      : '⏰ relance le ' + shortDate(it.relance);
-    r.title = 'Clic : choisir une autre date de relance';
+      : shortDate(it.relance);
+    r.title = (late ? '' : 'Relance prévue le ' + shortDate(it.relance) + ' · ') + 'clic : choisir une autre date de relance';
+    if (meta && !late) meta.classList.add('joint');
     r.dataset.d = it.relance;
     (meta || m).append(r);
     if (late) {
@@ -14869,24 +15033,12 @@ function render() {
   const list = $('#list');
   list.innerHTML = '';
   const cols = sectionColors();
-  const counts = {};
-  for (const it of items) if (it.kind === 't' && it.level === 0) counts[it.state] = (counts[it.state] || 0) + 1;
   if (dateView()) {
     renderDates(list, cols);
     renderEnd(list);
     return;
   }
-  const ch = document.createElement('div');
-  ch.className = 'colheads';
-  for (const s of STATES) {
-    const d = document.createElement('div');
-    d.textContent = s.l;
-    const n = document.createElement('span');
-    n.textContent = counts[s.k] || '';
-    d.append(n);
-    ch.append(d);
-  }
-  list.append(ch);
+  /* 3.35 : plus de colonnes d’état ; une case par rubrique (tâches à faire, puis en attente, puis faites) */
   let cells = null,
     card = null;
   const newLane = h => {
@@ -14903,15 +15055,10 @@ function render() {
     }
     const wrap = document.createElement('div');
     wrap.className = 'cells';
-    cells = {};
-    for (const s of STATES) {
-      const c = document.createElement('div');
-      c.className = 'cell';
-      c.dataset.state = s.k;
-      c.dataset.sec = h ? h.id : '';
-      wrap.append(c);
-      cells[s.k] = c;
-    }
+    cells = document.createElement('div');
+    cells.className = 'cell';
+    cells.dataset.sec = h ? h.id : '';
+    wrap.append(cells);
     sec.append(wrap);
     list.append(sec);
     card = null;
@@ -14928,15 +15075,10 @@ function render() {
     sec.append(hd);
     const wrap = document.createElement('div');
     wrap.className = 'cells';
-    ucells = {};
-    for (const s of STATES) {
-      const c = document.createElement('div');
-      c.className = 'cell';
-      c.dataset.state = s.k;
-      c.dataset.urg = '1';
-      wrap.append(c);
-      ucells[s.k] = c;
-    }
+    ucells = document.createElement('div');
+    ucells.className = 'cell';
+    ucells.dataset.urg = '1';
+    wrap.append(ucells);
     sec.append(wrap);
     list.append(sec);
   }
@@ -14963,6 +15105,8 @@ function render() {
       card.className =
         'card' +
         (isLate(it) ? ' late' : '') +
+        (it.level === 0 && it.state === 'attente' ? ' attente' : '') +
+        (it.level === 0 && it.state === 'fait' ? ' faite' : '') +
         (isUrgent(it) ? ' urgent' : it.important ? ' important' : '') +
         (dueNear(it) && !it.important ? ' bientot' : '') +
         (al ? ' vieux vieux' + al : '') +
@@ -14980,7 +15124,7 @@ function render() {
         b.style.setProperty('--sc', cur_h ? cols['#' + cur_h.id] || CARD_COLOR : 'var(--muted)');
         card.append(b);
       }
-      ((up ? ucells : cells)[it.state] || (up ? ucells : cells).afaire).append(card);
+      (up ? ucells : cells).append(card);
     }
     card.append(makeRow(it));
   }
@@ -14991,7 +15135,10 @@ function render() {
       rk = x => {
         const i = idx(x.dataset.id),
           it = items[i];
-        return it ? ordreKey(it, i, it.state === 'attente' ? waitKey(it) : urgKey(it)) : '9';
+        if (!it) return '9';
+        /* 3.35 : relances dues en tête (comme avant dans « En attente »), puis à faire, en attente, faites */
+        const g = it.state === 'fait' ? '3' : it.state !== 'attente' ? '1' : isLate(it) ? '0' : '2';
+        return g + ordreKey(it, i, it.state === 'attente' ? waitKey(it) : urgKey(it));
       };
     const sorted = cards
       .map((x, k) => [rk(x), k, x])
@@ -15008,26 +15155,23 @@ function render() {
   }
   list.querySelectorAll('.cell').forEach(c => {
     if (c.dataset.urg) return;
-    if (c.dataset.state === 'fait') {
-      if (c.children.length) {
-        const v = document.createElement('button');
-        v.className = 'vider';
-        v.textContent = 'Vider → historique';
-        v.title = 'Ranger les tâches faites de cette rubrique dans l’historique';
-        v.tabIndex = -1;
-        v.dataset.sec = c.dataset.sec;
-        c.append(v);
-      }
-      return;
-    }
     const g = document.createElement('button');
     g.className = 'ghost';
     g.textContent = '+';
     g.title = 'Nouvelle tâche';
     g.tabIndex = -1;
     g.dataset.sec = c.dataset.sec;
-    g.dataset.state = c.dataset.state;
+    g.dataset.state = 'afaire';
     c.append(g);
+    if (c.querySelector(':scope>.card.faite')) {
+      const v = document.createElement('button');
+      v.className = 'vider';
+      v.textContent = 'Vider → historique';
+      v.title = 'Ranger les tâches faites de cette rubrique dans l’historique';
+      v.tabIndex = -1;
+      v.dataset.sec = c.dataset.sec;
+      c.append(v);
+    }
   });
   renderEnd(list);
 }
@@ -15040,14 +15184,8 @@ function renderRubBar() {
   bar.hidden = dateView() || hs.length < 2;
   if (bar.hidden) return;
   const cols = sectionColors();
-  const notesB = document.createElement('button'); /* 3.5 : « Notes » en tête (clic : le bandeau ; dépôt : une note) */
-  notesB.type = 'button';
-  notesB.dataset.sec = '!notes';
-  notesB.className = 'rnotes';
-  notesB.title = 'Aller aux notes à trier · déposer ici des fichiers ou un lien : une note';
-  notesB.append('📝 Notes');
+  /* 3.35 : plus de pastille « Notes » : le volet des notes est toujours à droite (ou sa barre, replié) */
   bar.replaceChildren(
-    notesB,
     ...hs.map(h => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -15083,7 +15221,7 @@ if (window.ResizeObserver && $('header'))
 function allerRubrique(id) {
   const s = $('#list .section[data-sec="' + id + '"]');
   if (!s) return;
-  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 8;
+  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + 8;
   scrollTo({ top: s.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
   s.classList.remove('rubflash');
   void s.offsetWidth;
@@ -15878,14 +16016,27 @@ function renderInbox() {
   box.hidden = false;
   box.innerHTML = '';
   box.classList.toggle('empty', !notes.length);
+  box.classList.remove('rien');
+  /* 3.35 : volet des notes à droite des tâches, repliable en une barre ; onglets sous 900 px (12i-volet-notes.js) */
+  box.append(voletBarre());
   const hd = document.createElement('div');
   hd.className = 'ihd';
-  hd.innerHTML = '<strong></strong><span class="hint"></span>';
-  hd.querySelector('strong').textContent = notes.length ? 'Notes à trier (' + notes.length + ')' : 'Notes';
-  hd.querySelector('.hint').textContent = notes.length
-    ? 'glisse une note hors du bandeau\u00a0: les rubriques s’affichent, lâche-la sur l’une d’elles ou sur une de ses tâches · entre les notes pour les ranger, sur une autre pour les fusionner · clic pour modifier, clic dans le vide pour en écrire une'
+  hd.innerHTML = '<strong></strong><span class="sp"></span>';
+  hd.querySelector('strong').textContent = 'Notes';
+  if (notes.length) {
+    const n = document.createElement('span');
+    n.className = 'inb';
+    n.textContent = notes.length;
+    hd.querySelector('strong').append(n);
+  }
+  hd.append(voletPlier());
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.textContent = notes.length
+    ? 'glisse une note sur une rubrique ou une tâche · entre les notes pour les ranger, sur une autre pour les fusionner · clic pour modifier, clic dans le vide pour en écrire une'
     : 'aucune note à trier · clic ici pour en écrire une';
-  box.append(hd);
+  box.append(hd, hint);
+  voletMaj();
   const add = () => {
     const g = document.createElement('button');
     g.type = 'button';
@@ -15901,7 +16052,9 @@ function renderInbox() {
   }
   const vues = sortedNotes().filter(noteVisible); /* recherche (3.7) */
   if (!vues.length) {
-    box.hidden = true;
+    /* 3.35 : le volet reste en place (il a sa colonne) ; il dit seulement que rien ne correspond */
+    box.classList.add('rien');
+    hint.textContent = 'aucune note ne correspond à la recherche';
     return;
   }
   const wrap = document.createElement('div');
@@ -17093,6 +17246,7 @@ function editNote(id, sansAnim) {
   s.addRange(r);
 }
 function newNote() {
+  voletOuvrir(); /* 3.35 : le volet replié se déplie, l’onglet « Notes » passe devant */
   const cur = notes.find(y => !y.text);
   if (cur) {
     editNote(cur.id);
@@ -17504,19 +17658,23 @@ function moveCard(i, dir) {
   normalize();
   return true;
 }
+/* 3.35 : Alt+→ met en attente (et demande qui), Alt+← reprend en main ; plus de colonnes à parcourir */
 function setState(i, d) {
   const t = topIdx(i);
   if (t < 0) return;
-  const it = items[t];
-  const n = SKEYS.indexOf(it.state) + d;
-  if (n < 0 || n >= SKEYS.length) return;
+  const it = items[t],
+    st = d > 0 ? (it.state === 'afaire' ? 'attente' : null) : it.state !== 'afaire' ? 'afaire' : null;
+  if (!st) return;
   const a = activeInfo();
   snapshot();
   textSnapFor = null;
-  it.state = SKEYS[n];
+  it.state = st;
+  normalize();
   render();
-  if (a) focusItem(a.id, a.off);
   changed();
+  const w = st === 'attente' && document.querySelector('.row[data-id="' + it.id + '"] .who');
+  if (w) editWho(w, it.id);
+  else if (a) focusItem(a.id, a.off);
 }
 function moveBlock(i, dir) {
   const it = items[i],
@@ -18108,7 +18266,7 @@ document.addEventListener(
   },
   true
 );
-const STATE_L = { afaire: 'À faire', attente: 'En attente de…', fait: 'Fait' };
+const STATE_L = { afaire: 'À faire (dans ma main)', attente: 'En attente de…', fait: 'Faite' };
 function ctxPos(x, y) {
   return { clientX: x, clientY: y };
 }
@@ -18775,11 +18933,9 @@ function renderFilters() {
     box.append(o);
   }
   if (filter && filter.t === 'urgent') filter = null;
+  /* 3.35 : plus de pastilles par personne attendue (pas servies en un mois) */
+  if (filter && filter.t === 'who') filter = null;
   const chips = [{ t: 'late', l: '⏰ À relancer' }];
-  for (const n of [
-    ...new Set(tops.filter(i => items[i].state === 'attente' && items[i].waitFor).map(i => items[i].waitFor))
-  ].sort((a, b) => a.localeCompare(b, 'fr')))
-    chips.push({ t: 'who', v: n, l: '⏳ ' + n });
   for (const c of chips) {
     const n = count(c);
     const on = filter && filter.t === c.t && filter.v === c.v;
@@ -18902,7 +19058,6 @@ function dropBlock(srcId, tgt) {
   if (tgt.cell && tgt.cell.urg) {
     if (src.level !== 0) return;
     snapshot();
-    src.state = tgt.cell.state;
     if (!isPrio(src)) src.important = true;
     commit();
     return;
@@ -18929,14 +19084,14 @@ function dropBlock(srcId, tgt) {
     } else if (src.level === 0) {
       const t = topIdx(ti);
       pos = tgt.after ? blockEnd(t) : t;
-      state = items[t].state;
+      state = src.state; /* 3.35 : ranger ne change plus l’état (plus de colonnes) */
     } else if (target.level === 0 && tgt.after) {
       pos = ti + 1;
       lv = 1;
     } else {
       pos = tgt.after ? blockEnd(ti) : ti;
       lv = target.level;
-      if (lv === 0) state = target.state;
+      if (lv === 0) state = 'afaire';
     }
   }
   if (src.kind !== 'h') {
@@ -20314,11 +20469,11 @@ function checkAnim(c) {
     setTimeout(() => toggle(id, false), 560);
     return;
   }
-  /* 3.6 (François) : la tâche cochée glisse jusqu'à sa place dans « Fait », sans faire défiler la page */
+  /* 3.6 (François) : la tâche cochée glisse jusqu'à sa place parmi les faites (3.35 : en bas de sa rubrique), sans faire défiler la page */
   setTimeout(() => {
     const r0 = card.getBoundingClientRect();
     toggle(id, false);
-    const c2 = document.querySelector('#list .cell[data-state="fait"] .card[data-id="' + id + '"]');
+    const c2 = document.querySelector('#list .cell .card.faite[data-id="' + id + '"]');
     if (!c2) return;
     const r1 = c2.getBoundingClientRect();
     c2.style.zIndex = 6;
@@ -22120,6 +22275,7 @@ function mCard(i, withSec) {
     (dueNear(it) && !it.important ? ' bientot' : '') +
     (al ? ' vieux vieux' + al : '') +
     (isLate(it) ? ' late' : '') +
+    (it.state === 'attente' ? ' attente' : '') +
     (it.state === 'fait' ? ' fait' : '');
   c.dataset.id = it.id;
   const h = headingOf(i);
@@ -22293,10 +22449,7 @@ function mRender() {
       { t: 'urgent', l: '! Priorités' },
       { t: 'late', l: '⏰ À relancer' }
     ];
-    for (const n of [
-      ...new Set(tops.filter(i => items[i].state === 'attente' && items[i].waitFor).map(i => items[i].waitFor))
-    ].sort((a, b) => a.localeCompare(b, 'fr')))
-      chips.push({ t: 'who', v: n, l: '⏳ ' + n });
+    if (filter && filter.t === 'who') filter = null; /* 3.35 : plus de pastilles par personne attendue */
     for (const ch of chips) {
       const n = tops.filter(i => cardMatch(i, ch)).length,
         on = filter && filter.t === ch.t && filter.v === ch.v;
@@ -22332,25 +22485,29 @@ function mRender() {
     );
   }
   /* 3.32 (François, 05/12 : « un glissement horizontal […] plutôt que de tout avoir sur la même page ») : deux pages,
-     Tâches (priorités, « À relancer », rubriques, « En attente », historique) et Notes, rendues toutes deux */
+     Tâches (priorités, « À relancer », rubriques, historique ; 3.35 : plus de section « En attente ») et Notes, rendues toutes deux */
   const nv = sortedNotes().filter(noteVisible); /* recherche (3.7) */
   mRenderNotes(nv);
   const groups = [];
   let cur = null;
   items.forEach((it, i) => {
     if (it.kind === 'h') {
-      cur = { h: it, todo: [], done: [] };
+      cur = { h: it, todo: [], wait: [], done: [] };
       groups.push(cur);
       return;
     }
     if (it.level !== 0) return;
     if (!cur) {
-      cur = { h: null, todo: [], done: [] };
+      cur = { h: null, todo: [], wait: [], done: [] };
       groups.push(cur);
     }
     if (!matchFilter(i)) return;
     if (it.state === 'afaire') cur.todo.push(i);
-    else if (it.state === 'fait') cur.done.push(i);
+    /* 3.35 : en attente, dans sa rubrique, après les tâches à faire (à relancer : dans « À relancer ») */ else if (
+      it.state === 'attente'
+    ) {
+      if (!isLate(it)) cur.wait.push(i);
+    } else if (it.state === 'fait') cur.done.push(i);
   });
   /* par échéance : une section par bande, chaque tâche avec sa rubrique ; l'historique et la corbeille restent en bas */
   if (dateView()) {
@@ -22379,7 +22536,9 @@ function mRender() {
   /* urgentes d'abord (affichage seulement : l'ordre du fichier ne change pas) */
   const urgentFirst = arr => sortIdx(arr, (it, i) => ordreKey(it, i, urgKey(it)));
   /* urgentes : une section à part, avant les rubriques (rubrique d'origine en puce) */
-  const urg = urgTop() ? urgentFirst(groups.flatMap(g => g.todo.filter(i => inPrioRow(items[i])))) : [];
+  const urg = urgTop()
+    ? urgentFirst(groups.flatMap(g => [...g.todo, ...g.wait].filter(i => inPrioRow(items[i]))))
+    : [];
   let shown = urg.length;
   if (urg.length)
     list.append(
@@ -22416,37 +22575,23 @@ function mRender() {
   }
   for (const g of groups) {
     if (urgTop()) g.todo = g.todo.filter(i => !inPrioRow(items[i]));
+    if (urgTop()) g.wait = g.wait.filter(i => !inPrioRow(items[i]));
     if (ordre() !== 'main') g.todo = sortIdx(g.todo, (it, i) => ordreKey(it, i, urgKey(it)));
-    const n = g.todo.length + g.done.length;
+    g.wait = sortIdx(g.wait, (it, i) => ordreKey(it, i, waitKey(it)));
+    const n = g.todo.length + g.wait.length + g.done.length;
     if (!n) continue;
     shown += n;
     list.append(
       mSection(
         g.h ? g.h.text : '',
         g.h ? g.h.text : 'Hors rubrique',
-        g.todo.length || '',
+        g.todo.length + g.wait.length || '',
         (g.h && COLORS[g.h.color]) || CARD_COLOR,
         box => {
           for (const i of g.todo) box.append(mCard(i));
+          for (const i of g.wait) box.append(mCard(i));
           for (const i of g.done) box.append(mCard(i));
         }
-      )
-    );
-  }
-  const w0 = tops.filter(i => items[i].state === 'attente' && !isLate(items[i]) && matchFilter(i));
-  const wait = sortIdx(w0, (it, i) => ordreKey(it, i, waitKey(it)));
-  if (wait.length) {
-    shown += wait.length;
-    list.append(
-      mSection(
-        '#attente',
-        'En attente',
-        wait.length,
-        '#8a8f98',
-        box => {
-          for (const i of wait) box.append(mCard(i, true));
-        },
-        'mwait'
       )
     );
   }
@@ -22753,6 +22898,21 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-07 19:00',
+    type: 'web',
+    v: '3.35.43',
+    t: 'Une seule colonne de tâches, les notes à droite',
+    items: [
+      'PC\u00a0: plus de colonnes «\u00a0En attente\u00a0» ni «\u00a0Fait\u00a0». Une tâche en attente reste dans sa rubrique, en bas et en retrait (bord en pointillés), avec une pastille «\u00a0⏳ Mairie · 10 déc.\u00a0» (clic sur la personne ou la date pour les changer). Passé la date, elle monte dans «\u00a0Priorités\u00a0» avec «\u00a0✓ Relancé\u00a0», comme avant.',
+      'Une tâche cochée descend en bas de sa rubrique, barrée et pâle, jusqu’à l’historique du surlendemain\u00a0; «\u00a0Vider → historique\u00a0» est au pied de la rubrique.',
+      'Mettre en attente\u00a0: Alt+→ (on te demande qui) ou clic droit › «\u00a0En attente de…\u00a0». Reprendre en main\u00a0: Alt+← ou clic droit › «\u00a0À faire\u00a0». Glisser une tâche la range sans changer son état.',
+      'Les notes ont leur volet à droite des tâches, qui défile seul\u00a0: glisse une note sur une rubrique ou une tâche comme avant. La flèche › le replie en une fine barre «\u00a0Notes\u00a0» (clic pour le rouvrir, Alt+N l’ouvre aussi). En vue par échéance, il se replie tout seul.',
+      'Fenêtre étroite (moins de 900\u00a0px)\u00a0: deux onglets «\u00a0Tâches\u00a0» et «\u00a0Notes\u00a0», comme au téléphone.',
+      'Plus de pastilles «\u00a0⏳ personne\u00a0» en haut de l’écran\u00a0; «\u00a0À relancer\u00a0» reste.',
+      'Téléphone\u00a0: plus de section «\u00a0En attente\u00a0» en bas\u00a0; les tâches en attente sont dans leur rubrique, en retrait, et une importante en attente monte dans «\u00a0Priorités\u00a0».'
+    ]
+  },
   {
     d: '2026-12-07 13:40',
     type: 'web',
@@ -28244,7 +28404,7 @@ function allerJalon(id) {
   if (MOBILE) return mOpenAct(id);
   const c = $('#list .card[data-id="' + id + '"], #list .jsep[data-id="' + id + '"]');
   if (!c) return;
-  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + ($('.colheads') && !dateView() ? $('.colheads').offsetHeight : 0) + 12;
+  const haut = $('header').offsetHeight + bandeHaut() + rubBarHaut() + 12;
   scrollTo({ top: c.getBoundingClientRect().top + scrollY - haut, behavior: 'smooth' });
   c.classList.remove('jflash');
   void c.offsetWidth;
@@ -29717,6 +29877,100 @@ function mPgDefileDeCote(t) {
     true
   );
 })();
+/* ---------- 3.35 : volet des notes au PC (demande de François, 07/12/2026 : « transposer les deux onglets du
+   téléphone sur PC ») ----------
+   Les tâches à gauche, les notes à droite dans un volet qui défile seul (#inbox, toujours hors de #list : ses gestes ne
+   passent pas par ceux de la liste). Le volet se replie en une barre verticale « Notes N » (réglage de cet appareil,
+   `taches-volet`) ; la vue par échéance le replie d’office (le calendrier prend la place), un clic sur la barre le
+   rouvre le temps de la séance. Sous 900 px de large (Edge en demi-écran), deux onglets « Tâches » / « Notes »,
+   comme au téléphone (`body.pc-notes` : l’onglet Notes est devant). */
+let voletDvOuvert = false; /* vue par échéance : volet rouvert à la main (jusqu’au rechargement) */
+function voletReplie() {
+  if (MOBILE) return false;
+  if (dateView()) return !voletDvOuvert;
+  try {
+    return localStorage.getItem('taches-volet') === 'replie';
+  } catch (e) {
+    return false;
+  }
+}
+function voletRegler(replie) {
+  if (dateView()) voletDvOuvert = !replie;
+  else
+    try {
+      if (replie) localStorage.setItem('taches-volet', 'replie');
+      else localStorage.removeItem('taches-volet');
+    } catch (e) {}
+  voletMaj();
+}
+/** Met à jour les classes du corps (volet replié) et les onglets ; appelé à chaque rendu des notes. */
+function voletMaj() {
+  if (MOBILE) return;
+  document.body.classList.toggle('volet-replie', voletReplie());
+  const ong = $('#pcOnglets');
+  if (ong) {
+    const n = ong.querySelector('[data-p=notes] span');
+    if (n) n.textContent = notes.length || '';
+    ong.querySelectorAll('button').forEach(b => {
+      const on = (b.dataset.p === 'notes') === document.body.classList.contains('pc-notes');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+}
+/** Rouvre le volet (replié) et, en écran étroit, passe sur l’onglet « Notes » : nouvelle note, note retrouvée. */
+function voletOuvrir() {
+  if (MOBILE) return;
+  if (voletReplie()) voletRegler(false);
+  if (!document.body.classList.contains('pc-notes') && matchMedia('(max-width: 900px)').matches) pcOnglet('notes');
+}
+function pcOnglet(p) {
+  document.body.classList.toggle('pc-notes', p === 'notes');
+  voletMaj();
+  scrollTo({ top: 0 });
+}
+/** La barre verticale du volet replié : « Notes N », clic pour déplier. */
+function voletBarre() {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'irail';
+  b.title = 'Déplier les notes';
+  b.innerHTML = '<span class="irl">Notes</span>' + (notes.length ? '<span class="inb">' + notes.length + '</span>' : '');
+  b.onclick = e => {
+    e.stopPropagation();
+    voletRegler(false);
+  };
+  return b;
+}
+/** Le bouton « replier » de l’en-tête du volet. */
+function voletPlier() {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'iplie';
+  b.title = 'Replier les notes (elles restent à portée, dans la barre de droite)';
+  b.setAttribute('aria-label', 'Replier les notes');
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  b.onclick = e => {
+    e.stopPropagation();
+    voletRegler(true);
+  };
+  return b;
+}
+/* onglets « Tâches » / « Notes » (écran étroit seulement : la feuille de style les cache au-delà de 900 px) */
+if (!MOBILE && $('#main')) {
+  const ong = document.createElement('nav');
+  ong.id = 'pcOnglets';
+  ong.setAttribute('role', 'tablist');
+  ong.innerHTML =
+    '<button type="button" role="tab" data-p="taches">Tâches</button><button type="button" role="tab" data-p="notes">Notes <span></span></button>';
+  ong.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) pcOnglet(b.dataset.p);
+  });
+  $('#main').before(ong);
+  voletMaj();
+}
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
    Tâches lui décrit son métier par cet adaptateur : ses données (items, done, settings, notes, trash), leur format
