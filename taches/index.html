@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261205092256">
+<meta name="officious-page" content="20261207114042">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -13394,6 +13394,12 @@ function normalize() {
 function sortedNotes() {
   return [...notes];
 }
+/** 3.33 : une note dont on vient de modifier le texte remonte en tête de la liste (indice « modifiée récemment ») ;
+    l'ordre du fichier suit, donc les autres appareils la voient aussi en haut après la prochaine lecture. */
+function noteRemonte(n) {
+  const k = notes.indexOf(n);
+  if (k > 0) notes = [n, ...notes.slice(0, k), ...notes.slice(k + 1)];
+}
 function nowStamp() {
   const d = new Date();
   return todayISO() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -16976,6 +16982,7 @@ function editNote(id, sansAnim) {
     if (!cancelled && v !== n.text) {
       if (n.text) snapshot();
       n.text = v;
+      noteRemonte(n);
       render();
       changed();
       flashNote(n.id);
@@ -21413,8 +21420,10 @@ function brouillonReprendre(definitif) {
     return false;
   }
   snapshot();
-  if (n) n.text = v;
-  else notes.unshift((n = { id: b.id, at: b.at || nowStamp(), text: v }));
+  if (n) {
+    n.text = v;
+    noteRemonte(n);
+  } else notes.unshift((n = { id: b.id, at: b.at || nowStamp(), text: v }));
   changed();
   if (brouillonAnnonce) return true;
   brouillonAnnonce = true;
@@ -22657,7 +22666,7 @@ function mHistListe(box, H, tr, all) {
 /* une tâche qui réapparaît (décochée…) : halo vert qui s'éteint, et on la fait venir à l'écran */
 function mFlashCard(id) {
   requestAnimationFrame(() => {
-    const c = document.querySelector('.mcard[data-id="' + id + '"]');
+    const c = document.querySelector('.mcard[data-id="' + id + '"],.mnotec[data-id="' + id + '"]'); /* 3.33 : une note modifiée aussi */
     if (!c || c.closest('.mpg.off')) return; /* 3.32 : sur l'autre page, rien à faire venir */
     const r = c.getBoundingClientRect();
     if (r.top < 60 || r.bottom > innerHeight - 40) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -22679,6 +22688,16 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-07 12:45',
+    type: 'web',
+    v: '3.33.40',
+    t: 'La note modifiée passe en tête',
+    items: [
+      'Quand tu modifies une note, elle remonte en haut de la liste, avec un bref halo vert, au PC comme au téléphone. Tu retrouves ainsi tout de suite celles que tu viens de retoucher. Sa date ne change pas\u00a0: c’est toujours celle où tu l’as prise.',
+      'Ouvrir une note et la refermer sans rien changer la laisse à sa place. Au PC, Ctrl+Z la remet où elle était.'
+    ]
+  },
   {
     d: '2026-12-05 10:30',
     type: 'web',
@@ -26213,8 +26232,10 @@ function mSaveNoteEdit() {
   if (v && v !== n.text) {
     snapshot();
     n.text = v;
+    noteRemonte(n);
     changed();
     mRender();
+    mFlashCard(n.id);
   }
 }
 function mNotePanel(p) {
@@ -26561,8 +26582,10 @@ function mInitNotes() {
             if (!m) return;
             snapshot();
             m.text = v;
+            noteRemonte(m);
             changed();
             mRender();
+            mFlashCard(m.id);
             toast('Modifications rétablies');
           },
           6000
