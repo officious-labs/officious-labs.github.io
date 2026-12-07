@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261207174127">
+<meta name="officious-page" content="20261207182543">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -7975,6 +7975,36 @@ body:not(.mobile) #inbox .inote:not(.plein) {
     margin: 0;
   }
 }
+/* 3.35.44 : note glissée droit sur une tâche (moitié gauche : sous-tâche, droite : commentaire) ou dans une rubrique */
+#list .note-over {
+  position: relative;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+#list .card.note-over {
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 16%, var(--bg)) 50%, color-mix(in srgb, var(--accent) 6%, var(--bg)) 50%);
+}
+#list .card.note-over:not(.nz-g) {
+  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 6%, var(--bg)) 50%, color-mix(in srgb, var(--accent) 16%, var(--bg)) 50%);
+}
+#list .note-over::after {
+  content: attr(data-nz);
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.35rem;
+  z-index: 3;
+  padding: 0.1rem 0.55rem;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+#list .card.note-over.nz-g::after {
+  right: auto;
+  left: 1.6rem;
+}
 /* écran étroit (Edge en demi-écran) : deux onglets, comme au téléphone */
 @media (max-width: 900px) {
   body:not(.mobile) #pcOnglets {
@@ -15246,6 +15276,28 @@ function dropSurPastille(e) {
   const b = e.target.closest && e.target.closest('#rubBar [data-sec]');
   return b && !dragId && !noteDragId && e.dataTransfer ? b : null;
 }
+/* 3.35.44 : une note glissée sur une pastille devient une tâche de cette rubrique (rubrique hors de l’écran) */
+function noteSurPastille(e) {
+  const b = e.target.closest && e.target.closest('#rubBar [data-sec]');
+  return b && noteDragId && notesACote() && b.dataset.sec !== '!notes' ? b : null;
+}
+$('#rubBar').addEventListener('dragover', e => {
+  const b = noteSurPastille(e);
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('#rubBar .depot').forEach(x => x !== b && x.classList.remove('depot'));
+  b.classList.add('depot');
+});
+$('#rubBar').addEventListener('drop', e => {
+  const b = noteSurPastille(e);
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  document.querySelectorAll('#rubBar .depot').forEach(x => x.classList.remove('depot'));
+  noteToTask(noteDragId, b.dataset.sec);
+});
 $('#rubBar').addEventListener('dragover', e => {
   const b = dropSurPastille(e);
   if (!b) return;
@@ -16033,7 +16085,7 @@ function renderInbox() {
   const hint = document.createElement('div');
   hint.className = 'hint';
   hint.textContent = notes.length
-    ? 'glisse une note sur une rubrique ou une tâche · entre les notes pour les ranger, sur une autre pour les fusionner · clic pour modifier, clic dans le vide pour en écrire une'
+    ? 'glisse une note sur une tâche (à gauche : sous-tâche, à droite : commentaire) ou dans une rubrique · entre les notes pour les ranger, sur une autre pour les fusionner · clic pour modifier'
     : 'aucune note à trier · clic ici pour en écrire une';
   box.append(hd, hint);
   voletMaj();
@@ -18761,11 +18813,12 @@ function editWho(btn, id) {
   const finish = save => {
     if (closed) return;
     closed = true;
-    const v = inp.value.replace(/[{}]/g, '').trim();
-    if (save && v !== (it.waitFor || '')) {
+    const v = inp.value.replace(/[{}]/g, '').trim(),
+      x = items[idx(id)] || it; /* 3.35.44 : le modèle a pu être relu pendant la saisie (enregistrement) */
+    if (save && v !== (x.waitFor || '')) {
       snapshot();
-      if (v) it.waitFor = v;
-      else delete it.waitFor;
+      if (v) x.waitFor = v;
+      else delete x.waitFor;
       changed();
     }
     render();
@@ -19398,6 +19451,26 @@ document.addEventListener(
 );
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.querySelector('#list .qadd[data-libre]')) qaddDrop();
+  /* 3.35.44 (François : « Alt+→ ne marche pas ») : hors écriture, Alt+→ / Alt+← visent la tâche étendue d'un clic,
+     sinon celle sous la souris ; sans cela Edge les prend pour « page suivante » / « page précédente » */
+  if (MOBILE || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight'))
+    return;
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('#list .txt, #list .cmt, input, textarea, [contenteditable=true]')) return;
+  const c = document.querySelector('#list .card.etendue') || document.querySelector('#list .card:hover');
+  if (!c) return;
+  e.preventDefault();
+  const id = c.dataset.id,
+    i = idx(id);
+  if (i < 0) return;
+  const avant = items[topIdx(i)].state,
+    etendue = c.classList.contains('etendue');
+  setState(i, e.key === 'ArrowLeft' ? -1 : 1);
+  const it = items[topIdx(idx(id))];
+  if (it && it.state !== avant) {
+    if (it.state !== 'attente' && etendue) voletRouvrir(it.id);
+    toast(it.state === 'attente' ? 'En attente · de qui\u00a0?' : 'Reprise en main · Ctrl+Z pour annuler');
+  }
 });
 list.addEventListener('keydown', e => {
   const cm = e.target.closest('.cmt');
@@ -19598,7 +19671,7 @@ list.addEventListener('paste', e => {
 document.addEventListener(
   'dragover',
   e => {
-    if (!noteDragId || MOBILE) return;
+    if (!noteDragId || MOBILE || notesACote()) return;
     if (flyMove('note', noteDragId, $('#inbox'), e.clientX, e.clientY) === true) {
       e.preventDefault();
       e.stopPropagation();
@@ -19739,6 +19812,7 @@ function dropCell(t) {
 list.addEventListener('dragover', e => {
   const dt = e.dataTransfer;
   if (!dt || dragId) return;
+  if (noteDragId && notesACote()) return noteSurListe(e);
   const id = dropTaskId(e.target),
     cell = !id && dropCell(e.target);
   if (!id && !cell) return;
@@ -19752,9 +19826,52 @@ list.addEventListener('dragenter', e => {
   if (!dragId && (dropTaskId(e.target) || dropCell(e.target))) e.preventDefault();
 });
 list.addEventListener('dragleave', e => {
-  if (!list.contains(e.relatedTarget))
+  if (!list.contains(e.relatedTarget)) {
     document.querySelectorAll('.link-over').forEach(c => c.classList.remove('link-over'));
+    noteSurListeFin();
+  }
 });
+/* ---- 3.35.44 (François : « glisser les notes directement dans les tâches qui sont à l’écran ») ----
+   Tant que les tâches sont à côté du volet (ni onglets, ni vue par échéance), une note glissée vers la gauche n’ouvre
+   plus le menu volant : la tâche survolée s’encadre et dit ce qui arrivera (moitié gauche : « ↳ sous-tâche », moitié
+   droite : « 💬 commentaire ») ; une case ou un titre de rubrique : « nouvelle tâche ici » ; une pastille de
+   rubrique, en haut : une tâche dans cette rubrique (pour une rubrique hors de l’écran). */
+function notesACote() {
+  return !MOBILE && !dateView() && !matchMedia('(max-width: 900px)').matches;
+}
+function noteZone(e, id, cell) {
+  if (id) {
+    const card = document.querySelector('#list .card[data-id="' + id + '"]');
+    const r = card ? card.getBoundingClientRect() : null;
+    const top = items[topIdx(idx(id))];
+    if (!r || !top) return null;
+    return { el: card, id: top.id, z: e.clientX < r.left + r.width / 2 ? 'sub' : 'cmt' };
+  }
+  const c = cell || (e.target.closest && e.target.closest('#list .section'));
+  if (!c || (c.dataset && c.dataset.urg) || c.closest('.urglane')) return null;
+  const sec = c.closest('.section');
+  return sec ? { el: sec.querySelector('.cell') || sec, sec: sec.dataset.sec || '' } : null;
+}
+function noteSurListe(e) {
+  const id = dropTaskId(e.target),
+    z = noteZone(e, id, !id && dropCell(e.target));
+  if (!z) return noteSurListeFin();
+  e.preventDefault();
+  e.stopPropagation();
+  e.dataTransfer.dropEffect = 'move';
+  const old = document.querySelector('#list .note-over');
+  if (old && old !== z.el) noteSurListeFin();
+  z.el.classList.add('note-over');
+  z.el.dataset.nz = z.id ? (z.z === 'sub' ? '↳ sous-tâche' : '💬 commentaire') : '+ nouvelle tâche ici';
+  z.el.classList.toggle('nz-g', !!z.id && z.z === 'sub');
+}
+function noteSurListeFin() {
+  document.querySelectorAll('#list .note-over').forEach(c => {
+    c.classList.remove('note-over', 'nz-g');
+    delete c.dataset.nz;
+  });
+}
+document.addEventListener('dragend', noteSurListeFin);
 /* e-mails et pièces jointes transmis par Outlook (nouvel Outlook ou Outlook web) */
 function outlookJSON(dt) {
   const out = [];
@@ -19835,6 +19952,20 @@ function newCardsIn(secId, state, cards) {
 list.addEventListener('drop', e => {
   const dt = e.dataTransfer;
   if (!dt || dragId) return;
+  if (noteDragId && notesACote()) {
+    /* 3.35.44 : lâchée sur une tâche, sous-tâche (moitié gauche) ou commentaire (moitié droite) ; dans une rubrique,
+       nouvelle tâche à la fin de la rubrique */
+    const t = dropTaskId(e.target),
+      z = noteZone(e, t, !t && dropCell(e.target)),
+      nid = noteDragId;
+    noteSurListeFin();
+    if (!z) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (z.id) (z.z === 'sub' ? noteToSub : noteToComment)(nid, z.id);
+    else noteToTask(nid, z.sec);
+    return;
+  }
   const id = dropTaskId(e.target),
     cell = !id && dropCell(e.target);
   if (!id && !cell) return;
@@ -20339,6 +20470,12 @@ function qaddAct(b) {
     snapshot();
     it.state = b.dataset.v;
     commit2(it.state === 'attente' ? 'En attente' : 'À faire');
+    /* 3.35.44 : comme Alt+→, on demande tout de suite de qui on attend */
+    if (it.state === 'attente' && !it.waitFor)
+      setTimeout(() => {
+        const w = document.querySelector('#list .qadd[data-id="' + id + '"] [data-a=who]');
+        if (w) qaddAct(w);
+      }, 30); /* après la reconstruction du volet par le retour à la tâche */
   } else if (a === 'due' || a === 'rel') {
     pickDate(
       { clientX: r.left, clientY: r.bottom },
@@ -22898,6 +23035,18 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-07 19:20',
+    type: 'web',
+    v: '3.35.44',
+    t: 'Alt+→ et notes glissées sur les tâches',
+    items: [
+      'Alt+→ (mettre en attente) et Alt+← (reprendre en main) marchent aussi sur une tâche simplement cliquée, ou sous la souris\u00a0: avant, il fallait écrire dedans, sinon Edge prenait la touche pour «\u00a0page suivante\u00a0».',
+      'Dans le volet d’une tâche, «\u00a0En attente\u00a0» demande tout de suite de qui.',
+      'Une note glissée vers la gauche se pose directement sur la tâche visée, sans griser l’écran\u00a0: moitié gauche de la tâche, elle en devient une sous-tâche\u00a0; moitié droite, elle va dans son commentaire (l’étiquette le dit avant de lâcher). Sur un titre ou dans le vide d’une rubrique\u00a0: une nouvelle tâche. Sur une pastille de rubrique, en haut\u00a0: une tâche dans cette rubrique, même hors de l’écran. Ctrl+Z annule.',
+      'En fenêtre étroite (onglets), le menu volant reste.'
+    ]
+  },
   {
     d: '2026-12-07 19:00',
     type: 'web',
