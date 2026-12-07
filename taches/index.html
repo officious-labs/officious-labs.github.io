@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261207114042">
+<meta name="officious-page" content="20261207115943">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -16417,7 +16417,27 @@ function edVoirCurseur(root) {
   if (!root || !s.rangeCount || !root.contains(s.focusNode)) return;
   let L = s.focusNode;
   while (L && L.parentNode !== root) L = L.parentNode;
-  if (L && L.nodeType === 1) L.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (!L || L.nodeType !== 1) return;
+  /* 3.33.41 (François : au téléphone, le curseur restait caché) : c'est le curseur lui-même qu'on montre, pas sa ligne
+     entière. Une puce plus haute que la zone visible se calait sur son début, et le curseur, plus bas, restait hors de
+     vue. Zone visible : l'éditeur, moins ce qui le recouvre en bas (scroll-padding-bottom : barre ⇤ ⇥) et le clavier. */
+  let c = null;
+  try {
+    const r = document.createRange();
+    r.setStart(s.focusNode, s.focusOffset);
+    r.collapse(true);
+    const rs = r.getClientRects();
+    c = rs.length ? rs[rs.length - 1] : null;
+  } catch (e) {}
+  if (!c || !c.height || root.scrollHeight <= root.clientHeight + 1) return L.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const b = root.getBoundingClientRect(),
+    v = window.visualViewport,
+    st = getComputedStyle(root),
+    marge = Math.min(24, c.height / 2),
+    haut = Math.max(b.top + root.clientTop, v ? v.offsetTop : 0) + marge,
+    bas = Math.min(b.top + root.clientTop + root.clientHeight - (parseFloat(st.scrollPaddingBottom) || 0), v ? v.offsetTop + v.height : innerHeight) - marge;
+  if (c.top < haut) root.scrollTop -= haut - c.top;
+  else if (c.bottom > bas) root.scrollTop += c.bottom - bas;
 }
 /** Le curseur est-il au tout début de la ligne (sans sélection) ? */
 function edAuDebut(line) {
@@ -22689,6 +22709,16 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-07 13:00',
+    type: 'web',
+    v: '3.33.41',
+    t: 'Le curseur reste en vue dans la note',
+    items: [
+      'Téléphone\u00a0: quand tu touches une note pour la modifier, l’endroit où tu as touché reste visible au-dessus du clavier, même au milieu d’une longue puce.',
+      'Le bas de la note ne se cache plus sous les boutons «\u00a0⇤\u00a0⇥\u00a0»\u00a0: défilée jusqu’en bas, sa dernière ligne passe au-dessus.'
+    ]
+  },
+  {
     d: '2026-12-07 12:45',
     type: 'web',
     v: '3.33.40',
@@ -26914,7 +26944,10 @@ function mEdRetraitEtat() {
     L = mNoteRiche() && !ed.hidden && $('#mNote').open && document.activeElement === ed ? edLine(ed) : null,
     on = !!(L && edListe(L)) && document.body.classList.contains('mobile');
   bar.hidden = !on;
-  if (!on) return;
+  if (!on) {
+    ed.style.paddingBottom = ed.style.scrollPaddingBottom = '';
+    return;
+  }
   const p = L.previousElementSibling,
     max = p && edListe(p) ? Math.min(3, edLv(p) + 1) : 0;
   $('#nDedent').disabled = edLv(L) <= 0;
@@ -26932,6 +26965,11 @@ function mEdRetraitEtat() {
   bar.style.top = Math.max(0, pied - bar.offsetHeight) + 'px';
   bar.style.left = g + 'px';
   bar.style.width = w + 'px';
+  /* 3.33.41 (François : le bas de la note restait caché sous « ⇤ ⇥ », même défilée jusqu'en bas) : la barre est posée
+     par-dessus le bas de l'éditeur ; l'éditeur reçoit autant de marge en bas, pour que sa fin puisse passer au-dessus */
+  const dessous = Math.max(0, Math.round(ed.getBoundingClientRect().bottom - bar.getBoundingClientRect().top));
+  ed.style.paddingBottom = dessous ? 'calc(0.5rem + ' + dessous + 'px)' : '';
+  ed.style.scrollPaddingBottom = dessous ? dessous + 'px' : '';
 }
 /** ⇤ (dir -1) et ⇥ (dir +1) : comme Maj+Tab et Tab au PC, un seul instantané d'annulation. */
 function mEdRetrait(dir) {
@@ -26957,6 +26995,13 @@ function mInitNoteRiche() {
   ed.addEventListener('blur', () => setTimeout(mEdRetraitEtat, 0));
   $('#mNote').addEventListener('close', () => ($('#nIndent').hidden = true));
   if (window.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, mEdRetraitEtat);
+  /* 3.33.41 : le clavier qui s'ouvre raccourcit l'éditeur après le toucher ; le curseur est remis en vue */
+  if (window.ResizeObserver)
+    new ResizeObserver(() => {
+      if (document.activeElement !== ed || ed._comp) return;
+      mEdRetraitEtat();
+      edVoirCurseur(ed);
+    }).observe(ed);
   ed.addEventListener('compositionstart', () => (ed._comp = true));
   ed.addEventListener('compositionend', () => {
     ed._comp = false;
