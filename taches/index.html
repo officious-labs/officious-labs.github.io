@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261207182543">
+<meta name="officious-page" content="20261207233314">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -8010,7 +8010,7 @@ body:not(.mobile) #inbox .inote:not(.plein) {
   body:not(.mobile) #pcOnglets {
     display: flex;
     position: sticky;
-    top: var(--hh, 2.6rem);
+    top: calc(var(--hh, 2.6rem) + var(--rh, 0px)); /* 3.35.45 : toujours visibles, sous la bande des échéances */
     z-index: 4;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
@@ -8036,6 +8036,10 @@ body:not(.mobile) #inbox .inote:not(.plein) {
   }
   body:not(.mobile) main {
     display: block;
+    min-height: 100vh; /* de quoi faire défiler le bloc des échéances hors de l’écran, même avec peu de notes */
+  }
+  body:not(.mobile) #rubBar {
+    top: calc(var(--hh, 2.6rem) + var(--rh, 0px) + var(--oh, 0px));
   }
   body:not(.mobile):not(.pc-notes) main > #inbox,
   body.pc-notes:not(.mobile) main > #list,
@@ -15233,8 +15237,9 @@ function renderRubBar() {
 }
 /** Hauteur de la barre des rubriques quand elle est en haut (0 quand elle est dans la marge, sur grand écran). */
 function rubBarHaut() {
-  const bar = $('#rubBar');
-  return !bar || bar.hidden || getComputedStyle(bar).position === 'fixed' ? 0 : bar.offsetHeight;
+  const bar = $('#rubBar'),
+    o = typeof ongletsHaut === 'function' ? ongletsHaut() : 0; /* 3.35.45 : onglets collés au-dessus (écran étroit) */
+  return o + (!bar || bar.hidden || getComputedStyle(bar).position === 'fixed' || getComputedStyle(bar).display === 'none' ? 0 : bar.offsetHeight);
 }
 function majBh() {
   document.documentElement.style.setProperty('--bh', rubBarHaut() + 'px');
@@ -23036,6 +23041,17 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-08 00:20',
+    type: 'web',
+    v: '3.35.45',
+    t: 'Onglets toujours visibles en fenêtre étroite',
+    items: [
+      'PC, fenêtre étroite\u00a0: les onglets «\u00a0Tâches\u00a0» et «\u00a0Notes\u00a0» restent en haut quand tu fais défiler, juste sous la prochaine échéance.',
+      'Cliquer un onglet ne fait plus remonter jusqu’aux échéances\u00a0: tu arrives sur les tâches ou les notes, là où tu les avais laissées. Un second clic sur l’onglet ouvert remonte en haut de la page, échéances toujours cachées.',
+      'Sur la page Notes, plus de bande d’échéance.'
+    ]
+  },
+  {
     d: '2026-12-07 19:20',
     type: 'web',
     v: '3.35.44',
@@ -28528,7 +28544,7 @@ function placerBande() {
   if (!b) return;
   const top = hautEntete(),
     src = !b.hidden && el && !el.hidden ? el.querySelector('.erow[data-id="' + (b.querySelector('.erow') || {}).dataset?.id + '"]') : null,
-    on = !!src && !document.body.classList.contains('mp-notes') && src.getBoundingClientRect().top <= top + 0.5; /* 3.32 : page des notes, rien de figé */
+    on = !!src && !document.body.classList.contains('mp-notes') && !(document.body.classList.contains('pc-notes') && ongletsHaut()) && src.getBoundingClientRect().top <= top + 0.5; /* 3.32 : page des notes, rien de figé */
   b.style.top = top + 'px';
   if (on !== b.classList.contains('on')) {
     b.classList.toggle('on', on);
@@ -30073,11 +30089,40 @@ function voletOuvrir() {
   if (voletReplie()) voletRegler(false);
   if (!document.body.classList.contains('pc-notes') && matchMedia('(max-width: 900px)').matches) pcOnglet('notes');
 }
+/* 3.35.45 (François : « je n’aime pas que toutes les échéances apparaissent quand je clique sur un onglet ») : chaque
+   onglet garde son défilement, et ne remonte jamais au-dessus du bloc des échéances : les onglets restent collés en
+   haut, sous la bande de la prochaine échéance (page Tâches seulement). */
+const pcOngletScroll = { taches: 0, notes: 0 };
+function pcOngletSeuil() {
+  const r = $('#radar');
+  if (!r || r.hidden) return 0;
+  return Math.max(0, Math.ceil(r.getBoundingClientRect().bottom + scrollY - hautEntete()));
+}
 function pcOnglet(p) {
+  const avant = document.body.classList.contains('pc-notes') ? 'notes' : 'taches';
+  if (avant === p) {
+    scrollTo({ top: pcOngletSeuil(), behavior: 'smooth' }); /* second clic : en haut de la page, échéances cachées */
+    return;
+  }
+  pcOngletScroll[avant] = scrollY;
   document.body.classList.toggle('pc-notes', p === 'notes');
   voletMaj();
-  scrollTo({ top: 0 });
+  majOnglets();
+  scrollTo({ top: Math.max(pcOngletScroll[p], pcOngletSeuil()) });
+  placerBande();
 }
+/** Hauteur des onglets quand ils sont affichés (écran étroit), pour les barres collées dessous. */
+function ongletsHaut() {
+  const o = $('#pcOnglets');
+  return o && getComputedStyle(o).display !== 'none' ? o.offsetHeight : 0;
+}
+function majOnglets() {
+  document.documentElement.style.setProperty('--oh', ongletsHaut() + 'px');
+  if (typeof majBh === 'function') majBh();
+}
+addEventListener('resize', () => {
+  if (!MOBILE) majOnglets();
+});
 /** La barre verticale du volet replié : « Notes N », clic pour déplier. */
 function voletBarre() {
   const b = document.createElement('button');
@@ -30117,8 +30162,10 @@ if (!MOBILE && $('#main')) {
     const b = e.target.closest('button');
     if (b) pcOnglet(b.dataset.p);
   });
-  $('#main').before(ong);
+  /* 3.35.45 : avant la barre des rubriques, pour rester collés juste sous l’en-tête et la bande des échéances */
+  ($('#rubBar') || $('#main')).before(ong);
   voletMaj();
+  majOnglets();
 }
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
