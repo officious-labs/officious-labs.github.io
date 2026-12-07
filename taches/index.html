@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261207115943">
+<meta name="officious-page" content="20261207123247">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -3979,6 +3979,11 @@ body.mobile button:focus {
 .mnotec .when {
   font-size: 0.74rem;
   color: var(--muted);
+}
+/* 3.34 : « modifiée … » ; en vert le jour même */
+.nmod.auj {
+  color: var(--accent);
+  font-weight: 600;
 }
 .mnotec .tx {
   white-space: pre-wrap;
@@ -13395,10 +13400,31 @@ function sortedNotes() {
   return [...notes];
 }
 /** 3.33 : une note dont on vient de modifier le texte remonte en tête de la liste (indice « modifiée récemment ») ;
-    l'ordre du fichier suit, donc les autres appareils la voient aussi en haut après la prochaine lecture. */
+    l'ordre du fichier suit, donc les autres appareils la voient aussi en haut après la prochaine lecture.
+    3.34 : elle reçoit aussi sa date de modification (`mod`, jeton {modifié …} dans taches.md). */
 function noteRemonte(n) {
+  n.mod = nowStamp();
   const k = notes.indexOf(n);
   if (k > 0) notes = [n, ...notes.slice(0, k), ...notes.slice(k + 1)];
+}
+/** 3.34 : « modifiée aujourd’hui à 12 h 40 », « modifiée hier à 18 h 05 », « modifiée le 5 déc. » ; rien si la note n'a
+    pas été modifiée depuis sa création (même minute ou plus tôt). */
+function noteModifiee(n) {
+  if (!n || !n.mod || (n.at && n.mod <= n.at)) return '';
+  const [d, h] = n.mod.split(' '),
+    a = h ? ' à ' + h.replace(/^0(\d)/, '$1').replace(':', '\u00a0h\u00a0') : '';
+  if (d === todayISO()) return 'modifiée aujourd’hui' + a;
+  if (d === addDays(todayISO(), -1)) return 'modifiée hier' + a;
+  return 'modifiée le ' + shortDate(d);
+}
+/** La mention, dans un <span class="nmod"> (verte si la note a été modifiée aujourd'hui), ou null. */
+function noteModifieeEl(n) {
+  const t = noteModifiee(n);
+  if (!t) return null;
+  const s = document.createElement('span');
+  s.className = 'nmod' + (n.mod.slice(0, 10) === todayISO() ? ' auj' : '');
+  s.textContent = t;
+  return s;
 }
 function nowStamp() {
   const d = new Date();
@@ -13933,12 +13959,17 @@ function parse(md) {
         b = m[1];
         id = m[2];
       }
+      let mod = '';
+      if ((m = /^(.*?)\s*\{modifi[ée]e?\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})[:h](\d{2}))?\}$/i.exec(b))) {
+        b = m[1];
+        mod = m[2] + (m[3] ? ' ' + m[3].padStart(2, '0') + ':' + m[4] : ''); /* 3.34 */
+      }
       if ((m = /^(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2})[:h](\d{2}))?\s*[·:–-]?\s*(.*)$/.exec(b))) {
         at = m[1] + (m[2] ? ' ' + m[2].padStart(2, '0') + ':' + m[3] : '');
         b = m[4];
       }
       if (!b.trim()) continue;
-      nt.push({ id, at, text: b });
+      nt.push(mod ? { id, at, text: b, mod } : { id, at, text: b });
       continue;
     }
     if (mode === 's' && !hm) {
@@ -14270,7 +14301,7 @@ function serialize() {
     for (const n of sortedNotes()) {
       if (!n.text.trim()) continue;
       /* note en cours de saisie, encore vide */ const ls = n.text.replace(/\s+$/, '').split('\n');
-      L.push('- ' + (n.at ? n.at + ' · ' : '') + ls[0] + ' {id ' + n.id + '}');
+      L.push('- ' + (n.at ? n.at + ' · ' : '') + ls[0] + (n.mod ? ' {modifié ' + n.mod + '}' : '') + ' {id ' + n.id + '}');
       for (const l of ls.slice(1)) L.push('  > ' + l);
       for (const l of n.links || [])
         L.push('  > 🔗 [' + (l.label || labelOf(l.url)).replace(/[\[\]]/g, '') + '](<' + l.url + '>)');
@@ -14535,7 +14566,7 @@ function merge3(B, M, T) {
     nM = new Map((M.notes || []).map(n => [n.id, n])),
     nT = new Map((T.notes || []).map(n => [n.id, n]));
   const lkOf = n => JSON.stringify(n.links || []);
-  const nsame = (a, b) => a.text === b.text && (a.at || '') === (b.at || '') && lkOf(a) === lkOf(b);
+  const nsame = (a, b) => a.text === b.text && (a.at || '') === (b.at || '') && (a.mod || '') === (b.mod || '') && lkOf(a) === lkOf(b);
   const nts = [],
     nNew = [];
   for (const id of new Set([...nM.keys(), ...nT.keys()])) {
@@ -14551,6 +14582,12 @@ function merge3(B, M, T) {
         const bv = b ? b[f] || '' : null;
         if (b && mv === bv) n[f] = t[f];
         else if (!(b && tv === bv)) conflicts++;
+      }
+      /* 3.34 : date de modification, la plus récente des deux (jamais un conflit) */
+      if ((m.mod || '') !== (t.mod || '')) {
+        const v = (m.mod || '') > (t.mod || '') ? m.mod : t.mod;
+        if (v) n.mod = v;
+        else delete n.mod;
       }
       /* liens de la note : même règle ; modifiés des deux côtés, on garde l'union */
       if (lkOf(m) !== lkOf(t)) {
@@ -15877,6 +15914,10 @@ function renderInbox() {
     const w = document.createElement('div');
     w.className = 'when';
     w.textContent = n.at ? fmtStamp(n.at) : '';
+    {
+      const md = noteModifieeEl(n); /* 3.34 */
+      if (md) w.append(document.createElement('br'), md);
+    }
     const t = document.createElement('div');
     t.className = 'tx';
     t.innerHTML = noteView(n.text);
@@ -22421,6 +22462,10 @@ function mNoteCarte(n) {
   const w = document.createElement('div');
   w.className = 'when';
   w.textContent = mStampShort(n.at);
+  {
+    const md = noteModifieeEl(n); /* 3.34 */
+    if (md) w.append(' · ', md);
+  }
   const t = document.createElement('div');
   t.className = 'tx';
   t.innerHTML = noteView(n.text);
@@ -22708,6 +22753,17 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-07 13:40',
+    type: 'web',
+    v: '3.34.42',
+    t: '«\u00a0Modifiée le\u00a0…\u00a0» sur les notes',
+    items: [
+      'Une note que tu as modifiée l’indique sous sa date\u00a0: «\u00a0modifiée aujourd’hui à 12\u00a0h\u00a040\u00a0», «\u00a0modifiée hier à 18\u00a0h\u00a005\u00a0», «\u00a0modifiée le 5 déc.\u00a0». Le jour même, la mention est en vert.',
+      'Au téléphone, la fiche de la note l’indique aussi, après «\u00a0Note du\u00a0…\u00a0».',
+      'La mention suit la note d’un appareil à l’autre. Elle apparaît à la première modification faite avec cette version\u00a0: les notes retouchées avant n’en ont pas.'
+    ]
+  },
   {
     d: '2026-12-07 13:00',
     type: 'web',
@@ -26089,7 +26145,7 @@ function mOpenNote(id, text) {
   $('#nTitle').value = parts.titre;
   mNoteMajTitre();
   mNoteLinks(n);
-  $('#nMeta').textContent = n ? 'Note du ' + mStamp(n.at) : 'Nouvelle note';
+  $('#nMeta').textContent = n ? 'Note du ' + mStamp(n.at) + (noteModifiee(n) ? ', ' + noteModifiee(n) : '') : 'Nouvelle note'; /* 3.34 */
   $('#nTriage').hidden = false;
   $('#nDel').hidden = !n;
   $('#nArch').hidden = !n;
