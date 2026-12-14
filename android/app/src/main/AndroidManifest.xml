@@ -37,6 +37,20 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ContrepointActivity"
+            android:label="Contrepoint"
+            android:icon="@mipmap/ic_contrepoint"
+            android:taskAffinity="io.github.officiouslabs.compagnon.contrepoint"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".TachesActivity"
             android:label="Tâches"
             android:icon="@mipmap/ic_taches"

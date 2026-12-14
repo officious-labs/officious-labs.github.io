@@ -6,6 +6,7 @@ Pages publiées de la suite **Officine** (Officious Labs) : des outils de travai
 
 - `saison/` : Saison, le planning des manifestations (affiche par période, mail « Demandez le programme »).
 - `taches/` : Tâches, tâches et notes (depuis la 3.0).
+- `contrepoint/` : Contrepoint (« Emploi du temps FM »), l’emploi du temps des cours collectifs du conservatoire.
 - `android/` : le Compagnon Android, une seule appli avec une icône par outil (fabrications publiées dans la version « android »).
 
 Les pages ne contiennent aucune donnée : elles lisent et écrivent le fichier choisi par l'utilisateur. Les sources sont dans des dépôts privés.
