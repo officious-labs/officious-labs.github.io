@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261214094614">
+<meta name="officious-page" content="20261214101232">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -6702,7 +6702,7 @@ body.mobile .ebtns .primary {
     position: fixed;
     left: 0.8rem;
     top: calc(var(--hh, 2.6rem) + var(--rh, 0px) + 1rem);
-    width: calc((100vw - 1240px) / 2 - 1.2rem);
+    width: 13.8rem;
     max-height: calc(100vh - var(--hh, 2.6rem) - var(--rh, 0px) - 2rem);
     overflow-y: auto;
     flex-direction: column;
@@ -6723,11 +6723,17 @@ body.mobile .ebtns .primary {
      largeur, sous les pastilles ; son contenu (et la ligne figée) se cale désormais sur la colonne de main */
   body:not(.mobile) #radar,
   body:not(.mobile) #ebande {
-    padding-left: calc((100% - 1240px) / 2 + 1rem);
-    padding-right: calc((100% - 1240px) / 2 + 1rem);
+    padding-left: 16rem;
+    padding-right: 16rem;
   }
   body:not(.mobile) #ebande .efplus {
-    right: calc((100% - 1240px) / 2 + 1rem);
+    right: 16rem;
+  }
+  /* 3.36.47 (François, maquette C) : sur grand écran, la page prend toute la largeur moins la colonne des pastilles
+     (15 rem de chaque côté), et le partage par défaut est au milieu */
+  body:not(.mobile) main {
+    max-width: calc(100% - 30rem);
+    --volet: 50%;
   }
 }
 
@@ -7790,7 +7796,7 @@ sup {
 }
 body:not(.mobile) main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(19rem, 34%, 27rem);
+  grid-template-columns: minmax(0, 1fr) var(--volet, clamp(19rem, 34%, 27rem)); /* 3.36.47 : --volet, poignée */
   column-gap: 1.4rem;
   align-items: start;
 }
@@ -7855,15 +7861,8 @@ body:not(.mobile) #inbox .ihd strong {
   color: var(--fg);
   background: color-mix(in srgb, var(--note-bar) 25%, transparent);
 }
-body:not(.mobile) #inbox .inotes {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-}
-body:not(.mobile) #inbox .inote:not(.plein) {
-  width: auto;
-  min-width: 0;
-}
+/* 3.36.47 (François : « j'aimais bien comme c'était avant ») : les notes reprennent leur disposition d'avant la 3.35,
+   cartes côte à côte à la largeur de leur plus longue ligne (.inotes, .inote), maintenant que le volet a de la place */
 #inbox .irail {
   display: none;
 }
@@ -8214,6 +8213,57 @@ body.mobile #m {
 body.mp-notes #ebande,
 body.mp-notes #msom {
   display: none;
+}
+
+/* ---- 3.36.47 : poignée entre les tâches et le volet des notes (maquette C choisie par François le 14/12) ----
+   Dans la gouttière de la grille de main, collée comme le volet ; glisser règle --volet (mémorisé sur ce PC),
+   double-clic : partage par défaut ; flèches gauche / droite au clavier. */
+#vPoignee {
+  display: none;
+}
+@media (min-width: 901px) {
+  body:not(.mobile):not(.volet-replie) main > #vPoignee {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    align-items: flex-start;
+    justify-content: center;
+    position: sticky;
+    top: calc(var(--hh, 2.6rem) + var(--rh, 0px) + var(--bh, 0px) + 0.6rem);
+    width: 1.4rem;
+    height: var(--ih, 20rem);
+    margin-left: -1.4rem;
+    padding-top: min(12rem, calc(var(--ih, 20rem) / 2 - 1.75rem));
+    z-index: 2;
+    cursor: var(--s-cur-col-resize);
+    touch-action: none;
+    outline: none;
+  }
+}
+#vPoignee::before {
+  content: '';
+  width: 4px;
+  height: 3.5rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  transition: background 0.15s ease-out, height 0.15s ease-out;
+}
+#vPoignee:hover::before,
+#vPoignee:focus-visible::before,
+#vPoignee.tire::before {
+  background: var(--accent);
+  height: 5rem;
+}
+body.v-tire,
+body.v-tire * {
+  cursor: var(--s-cur-col-resize) !important;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #vPoignee::before {
+    transition: none;
+  }
 }
 </style>
 </head>
@@ -22978,6 +23028,17 @@ $('#mTabs').addEventListener('click', e => {
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
   {
+    d: '2026-12-14 11:09',
+    type: 'web',
+    v: '3.36.47',
+    t: 'Les notes prennent la moitié de l’écran, réglable',
+    items: [
+      'Grand écran\u00a0: la page prend toute la largeur (moins la colonne des rubriques), et les notes la moitié.',
+      'Entre les tâches et les notes, une poignée\u00a0: glisse-la pour donner plus ou moins de place aux notes\u00a0; ce PC s’en souvient. Double-clic\u00a0: retour au partage par défaut. Au clavier\u00a0: flèches gauche et droite.',
+      'Les notes reprennent leur disposition d’avant le volet\u00a0: côte à côte, chacune à la largeur de son texte.'
+    ]
+  },
+  {
     d: '2026-12-14 10:53',
     type: 'web',
     v: '3.36.46',
@@ -30124,6 +30185,93 @@ if (!MOBILE && $('#main')) {
   ($('#rubBar') || $('#main')).before(ong);
   voletMaj();
   majOnglets();
+}
+
+/* ---- 3.36.47 : poignée de partage entre tâches et notes (maquette C, choix de François le 14/12/2026 : « C avec un
+   réglage au milieu par défaut », les notes « au moins la moitié ») ----
+   Glisser la poignée règle la part du volet (--volet sur main, en % de sa largeur), gardée sur ce PC
+   (`taches-volet-largeur`). Double-clic : partage par défaut (moitié-moitié sur grand écran, 34 % au plus 27 rem
+   en dessous). Flèches gauche / droite au clavier : 5 % à la fois. Bornes : le volet garde au moins 19 rem, les tâches
+   au moins 30 % de la largeur. */
+const VOLET_CLE = 'taches-volet-largeur';
+function voletPartLue() {
+  try {
+    const v = parseFloat(localStorage.getItem(VOLET_CLE));
+    return v > 0 && v < 100 ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+function voletBornes() {
+  const m = $('#main'),
+    cs = getComputedStyle(m),
+    larg = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return { larg, min: Math.min(70, ((19 * rem) / larg) * 100), max: 70 };
+}
+function voletPart(v, garder) {
+  const m = $('#main');
+  if (v == null) m.style.removeProperty('--volet');
+  else {
+    const b = voletBornes();
+    v = Math.round(Math.max(b.min, Math.min(b.max, v)) * 10) / 10;
+    m.style.setProperty('--volet', v + '%');
+  }
+  const p = $('#vPoignee');
+  if (p) p.setAttribute('aria-valuenow', String(Math.round(v == null ? ($('#inbox').offsetWidth / voletBornes().larg) * 100 : v)));
+  if (garder)
+    try {
+      if (v == null) localStorage.removeItem(VOLET_CLE);
+      else localStorage.setItem(VOLET_CLE, String(v));
+    } catch (e) {}
+}
+if (!MOBILE && $('#main')) {
+  const m = $('#main'),
+    ib = $('#inbox'),
+    p = document.createElement('div');
+  p.id = 'vPoignee';
+  p.tabIndex = 0;
+  p.setAttribute('role', 'separator');
+  p.setAttribute('aria-orientation', 'vertical');
+  p.setAttribute('aria-label', 'Partage entre les tâches et les notes');
+  p.setAttribute('aria-valuemin', '0');
+  p.setAttribute('aria-valuemax', '100');
+  p.title = 'Glisser pour donner plus ou moins de place aux notes · double-clic : moitié-moitié';
+  m.append(p);
+  voletPart(voletPartLue(), false);
+  const roVolet = new ResizeObserver(() => document.documentElement.style.setProperty('--ih', ib.offsetHeight + 'px'));
+  roVolet.observe(ib);
+  const partActuelle = () => (ib.offsetWidth / voletBornes().larg) * 100;
+  p.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    p.setPointerCapture(e.pointerId);
+    p.classList.add('tire');
+    document.body.classList.add('v-tire');
+    const cs = getComputedStyle(m),
+      droite = m.getBoundingClientRect().right - parseFloat(cs.paddingRight),
+      demi = parseFloat(cs.columnGap) / 2 || 11;
+    let bouge2 = false;
+    const bouge = ev => {
+      bouge2 = true;
+      voletPart(((droite - ev.clientX - demi) / voletBornes().larg) * 100, false);
+    };
+    const fin = () => {
+      p.removeEventListener('pointermove', bouge);
+      p.classList.remove('tire');
+      document.body.classList.remove('v-tire');
+      if (bouge2) voletPart(partActuelle(), true);
+    };
+    p.addEventListener('pointermove', bouge);
+    p.addEventListener('pointerup', fin, { once: true });
+    p.addEventListener('pointercancel', fin, { once: true });
+  });
+  p.addEventListener('dblclick', () => voletPart(null, true));
+  p.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    voletPart(partActuelle() + (e.key === 'ArrowLeft' ? 5 : -5), true);
+  });
 }
 /* ---------- Tâches sur le socle Officine (3.0, 24/10/2026) ----------
    Le socle (dossier socle/, version figée) lit, fusionne et écrit taches.md, au PC comme dans le Compagnon Officine.
