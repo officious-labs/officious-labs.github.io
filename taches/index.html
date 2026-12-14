@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261214101232">
+<meta name="officious-page" content="20261214124957">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -13385,8 +13385,19 @@ function isRel(u) {
 function relPath(u) {
   return settings.dossier ? settings.dossier.replace(/[\\/]+$/, '') + '\\' + u.replace(/\//g, '\\') : null;
 }
+/** 3.36.48 : adresse en ligne d'une pièce jointe, à côté du fichier de données (son adresse en ligne), ou ''. */
+function pjEnLigne(u) {
+  return typeof socle !== 'undefined' && socle.adresseEnLigne && socle.adresseEnLigne() ? socle.voisin(u) : '';
+}
 function hrefOf(u) {
   if (isRel(u)) {
+    /* 3.36.48 (François, 14/12 : Excel « impossible de se connecter à …/Documents/Tâches/Documents/… ») : un document
+       Office s'ouvre dans son appli par son adresse à côté du fichier en ligne ; le dossier de ⚙, lui, ne suit pas un
+       dossier renommé ou déplacé (bascule vers « Suivi »). Il reste en secours. Les autres pièces jointes s'ouvrent
+       par l'accès au dossier (pjOuvrir, mkLinks). */
+    const v = pjEnLigne(u);
+    if (v)
+      for (const [app, re] of Object.entries(OFFICE)) if (re.test(u)) return 'ms-' + app + ':ofe|u|' + v;
     const p = relPath(u);
     return p ? hrefOf(p) : '#';
   }
@@ -13453,11 +13464,11 @@ function mkLinks(links, removable) {
       a.classList.add('absent');
       a.title = 'Fichier introuvable dans « Documents » (déplacé, renommé ou supprimé) · ' + l.url;
     }
-    if (isRel(l.url) && !settings.dossier)
+    if (isRel(l.url) && !/^ms-/.test(a.href))
       a.onclick = e => {
         if (e.target.closest('.lx')) return;
         e.preventDefault();
-        pjOuvrir(l.url); /* 3.36 : lue par l'accès au dossier, sans réglage (12d-pieces-jointes.js) */
+        pjOuvrir(l.url); /* 3.36 : lue par l'accès au dossier, sans réglage (12d-pieces-jointes.js) ; 3.36.48 : même avec un dossier dans ⚙, qui peut être périmé */
       };
     const ic = document.createElement('span');
     ic.textContent = /deeplink\/read\//.test(l.url) && /\.[a-z0-9]{2,5}$/i.test(l.label || '') ? '📎' : iconOf(l.url);
@@ -22232,7 +22243,7 @@ function mobileHref(u) {
     /* 3.36 (François, 14/12 : 404 sur une capture collée au PC) : « Documents/… » est à côté du fichier de données,
        dont le téléphone connaît l'adresse en ligne ; plus besoin du dossier du PC ni de la correspondance OneDrive
        (qui ne suivaient pas un dossier renommé). L'ancienne méthode reste en secours. */
-    const v = socle.adresseEnLigne && socle.adresseEnLigne() ? socle.voisin(u) : '';
+    const v = pjEnLigne(u);
     if (v) return v;
     const p = relPath(u);
     return p ? oneDriveURL(p) : null;
@@ -23027,6 +23038,16 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-14 13:59',
+    type: 'web',
+    v: '3.36.48',
+    t: 'Documents Word et Excel des notes',
+    items: [
+      'PC\u00a0: un fichier Word ou Excel glissé dans une note s’ouvre dans son appli, à son adresse réelle dans OneDrive (à côté du fichier de suivi). Avant, Excel disait «\u00a0impossible de se connecter\u00a0» : l’adresse venait du dossier indiqué dans ⚙, resté sur l’ancien dossier.',
+      'Les autres pièces jointes (images, PDF) s’ouvrent toujours par l’accès au dossier, sans dépendre de ce réglage.'
+    ]
+  },
   {
     d: '2026-12-14 11:09',
     type: 'web',
