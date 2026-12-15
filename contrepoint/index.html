@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215174019">
+<meta name="officious-page" content="20261215180207">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2573,6 +2573,73 @@ dialog.feuille h2 .aide {
 #prDetail[hidden] {
   display: none;
 }
+
+/* ---- sélection de plusieurs cours (0.4) ---- */
+.carte.choisie {
+  box-shadow:
+    0 0 0 2px var(--papier),
+    0 0 0 4px var(--accent);
+  z-index: 3;
+}
+.carte.choisie::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  pointer-events: none;
+}
+.carte.fantome.groupe {
+  transform: none;
+  opacity: 0.92;
+}
+.lasso {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  border: 1.5px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 3px;
+}
+#selBarre {
+  position: fixed;
+  left: 50%;
+  bottom: 1.1rem;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
+  background: var(--papier);
+  color: var(--encre);
+  border: 1px solid var(--filet);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(31 41 51 / 0.18);
+  white-space: nowrap;
+  font-size: 0.9rem;
+  animation: selEntre 0.18s ease-out;
+}
+#selBarre[hidden] {
+  display: none;
+}
+#selBarre #selN {
+  margin-right: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+#selBarre .aide {
+  color: var(--gris);
+}
+@keyframes selEntre {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+/* le message passe au-dessus de la barre */
+body.a-selection #s-toast {
+  bottom: 4.6rem;
+}
+
 </style>
 </head>
 <body>
@@ -2634,6 +2701,8 @@ dialog.feuille h2 .aide {
   </div>
 </main>
 <div id="bulle" hidden></div>
+<!-- sélection de plusieurs cours (PC) -->
+<div id="selBarre" class="pc-seul" role="toolbar" aria-label="Cours choisis" hidden><span id="selN"></span><button id="selVerrou">Verrouiller</button><button id="selSuppr" class="danger">Supprimer</button><button id="selVider" title="Échap">Désélectionner</button></div>
 
 <!-- aperçu d'impression : les pages telles qu'elles sortiront -->
 <section id="impression" hidden aria-label="Impression">
@@ -2736,6 +2805,12 @@ dialog.feuille h2 .aide {
     <dt>Clic sur une carte</dt><dd>Ouvre sa fiche.</dd>
     <dt>Clic dans une case vide</dt><dd>Crée un cours à cet endroit.</dd>
     <dt>Glisser le fond</dt><dd>Fait défiler la grille.</dd>
+    <dt>Maj (ou Ctrl) + clic sur une carte</dt><dd>L’ajoute à la sélection, ou l’en retire.</dd>
+    <dt>Maj (ou Ctrl) + glisser le fond</dt><dd>Trace un rectangle : tous les cours qu’il touche s’ajoutent à la sélection.</dd>
+    <dt>Ctrl+A</dt><dd>Choisit tous les cours affichés.</dd>
+    <dt>Glisser une carte choisie</dt><dd>Emmène tous les cours choisis dans la colonne où on lâche, décalés du même temps (Alt : horaires gardés) ; posés même sur d’autres cours, les conflits en rouge.</dd>
+    <dt>Échap, clic dans le vide</dt><dd>Vide la sélection.</dd>
+    <dt>Suppr</dt><dd>Supprime le cours sélectionné au clavier, ou tous les cours choisis.</dd>
     <dt>Clic sur un nom (suivi)</dt><dd>N’affiche que ce professeur ; un 2e clic revient à tous.</dd>
     <dt>Ctrl+Z, Ctrl+Y</dt><dd>Annuler, rétablir.</dd>
     <dt>N</dt><dd>Nouveau cours.</dd>
@@ -8337,6 +8412,7 @@ function grille(a) {
   }
   g.innerHTML = h + '</tr></tbody></table>';
   [g.scrollLeft, g.scrollTop] = garde;
+  peindreSel();
 }
 
 /** Couleur d'un cours : son type, ou son professeur ; sans professeur : rouge hachuré. */
@@ -8436,7 +8512,11 @@ function suivi(a) {
 
    Pendant le glisser, la carte fantôme montre où le cours se posera vraiment : à l'heure visée (par quart d'heure,
    Maj : par 5 minutes, Alt : garde l'horaire), sinon au créneau libre le plus proche de la colonne ; rouge s'il n'y
-   en a aucun. Lâchée au milieu d'un autre cours, elle propose d'échanger (artefact § 6.11). */
+   en a aucun. Lâchée au milieu d'un autre cours, elle propose d'échanger (artefact § 6.11).
+
+   Une carte d'une sélection de plusieurs cours (05-selection.js) emmène tout le groupe : chaque cours va dans la
+   colonne où l'on lâche (même jour, même salle ou même professeur), décalé du même nombre de minutes que la carte
+   tenue (Alt : horaires gardés). Le groupe se pose même s'il tombe sur d'autres cours : les conflits sont signalés. */
 
 const SEUIL_SOURIS = 5,
   SEUIL_DOIGT = 8,
@@ -8466,6 +8546,15 @@ function calculerCible(x, y) {
   let deb = gl.alt ? c.debut : minutesA(t.rect, y - gl.dy, pas);
   deb = Math.max(DEBUT, Math.min(FIN - c.duree, deb));
   const ch = champVue();
+  if (gl.groupe) {
+    /* le groupe garde ses écarts ; le décalage est borné pour que tout tienne dans la journée */
+    const L = gl.groupe.map(coursDe);
+    const min = Math.min(...L.map(x => x.debut)),
+      max = Math.max(...L.map(x => x.debut + x.duree));
+    const delta = Math.max(DEBUT - min, Math.min(FIN - max, deb - c.debut));
+    const pos = new Map(L.map(x => [x.id, { jour: t.jour, debut: x.debut + delta, [ch]: t.ent }]));
+    return { jour: t.jour, ent: t.ent, debut: c.debut + delta, delta, pos, conflits: conflitsGroupe(a, pos), rect: t.rect };
+  }
   /* centre du cours glissé au milieu d'un autre cours de la colonne : proposer l'échange */
   const centre = deb + c.duree / 2;
   const sous = a.cours
@@ -8484,9 +8573,11 @@ function peindreFantome() {
     b = $('#bulle');
   if (!k) {
     f.hidden = true;
+    if (gl.fantomes) for (const x of gl.fantomes.values()) x.hidden = true;
     b.hidden = true;
     return;
   }
+  if (gl.groupe) return peindreGroupe(k);
   f.hidden = false;
   f.classList.toggle('bloque', !!k.bloque);
   Object.assign(f.style, {
@@ -8506,6 +8597,71 @@ function peindreFantome() {
   b.style.top = Math.max(8, gl.y - 34) + 'px';
 }
 
+/** Groupe en cours de glisser : une carte fantôme par cours, dans la colonne visée, à sa nouvelle heure. */
+function peindreGroupe(k) {
+  const a = an(),
+    b = $('#bulle');
+  for (const [id, f] of gl.fantomes) {
+    const p = k.pos.get(id),
+      c = coursDe(id);
+    f.hidden = false;
+    f.classList.toggle('bloque', k.conflits.has(id));
+    const h = f.querySelector('small');
+    if (h) h.textContent = plage(p.debut, c.duree); /* l'horaire d'arrivée */
+    Object.assign(f.style, {
+      left: k.rect.left + 3 + 'px',
+      top: k.rect.top + ((p.debut - DEBUT) / PAS) * echelle.px + 1 + 'px',
+      width: k.rect.width - 6 + 'px',
+      height: Math.max(4, (c.duree / PAS) * echelle.px - 2) + 'px'
+    });
+  }
+  const e = (pref.vue === 'salles' ? salleDe(a, k.ent) : profDe(a, k.ent)) || {};
+  const d = k.delta,
+    dec = d ? (d > 0 ? '+' : '−') + duree(Math.abs(d) / 60) : 'même horaire';
+  const n = k.conflits.size;
+  b.hidden = false;
+  b.innerHTML = `${gl.groupe.length}${NBSP}cours → ${k.jour}, ${esc(e.nom || (pref.vue === 'salles' ? 'sans salle' : 'sans professeur'))}<small>${dec}${n ? ` · ${n}${NBSP}en conflit` : ''}${gl.shift ? ' · 5 min' : ''}</small>`;
+  b.style.left = Math.min(window.innerWidth - b.offsetWidth - 8, gl.x + 16) + 'px';
+  b.style.top = Math.max(8, gl.y - 34) + 'px';
+}
+
+/** Glisser toute la sélection ; les cours verrouillés restent à leur place. */
+function commencerGroupe(c, el, x, y) {
+  const ids = [...sel].filter(id => !coursDe(id).verrou);
+  const reste = sel.size - ids.length;
+  const r = el.getBoundingClientRect();
+  const fantomes = new Map();
+  for (const id of ids) {
+    const src = document.querySelector(`#grille .carte[data-id="${CSS.escape(id)}"]`);
+    let f;
+    if (src) {
+      f = src.cloneNode(true);
+      src.classList.add('fantome-src');
+    } else {
+      /* cours choisi mais caché (catégorie décochée) : une carte simple */
+      const x = coursDe(id);
+      f = document.createElement('div');
+      f.className = 'carte';
+      f.style.setProperty('--c', couleurCours(an(), x));
+      f.innerHTML = `<b>${esc(x.label)}</b>`;
+    }
+    f.classList.add('fantome', 'groupe');
+    f.classList.remove('conflit', 'indispo', 'choisie', 'eclat');
+    f.removeAttribute('tabindex');
+    f.style.removeProperty('--k');
+    f.style.removeProperty('--n');
+    Object.assign(f.style, { position: 'fixed', right: 'auto' });
+    f.hidden = true;
+    document.body.append(f);
+    fantomes.set(id, f);
+  }
+  gl = { id: c.id, el, fantome: fantomes.get(c.id), fantomes, groupe: ids, verrouilles: reste, dy: y - r.top, x, y, shift: false, alt: false, cible: null, raf: 0 };
+  socle.vibrer && socle.vibrer('click');
+  document.documentElement.classList.add('s-glisse');
+  gl.raf = requestAnimationFrame(bordure);
+  bougerGlisser(x, y);
+}
+
 function commencerGlisser(el, x, y) {
   const c = coursDe(el.dataset.id);
   if (!c) return;
@@ -8513,6 +8669,7 @@ function commencerGlisser(el, x, y) {
     toast('Cours verrouillé : ouvre sa fiche pour le déverrouiller avant de le déplacer.');
     return;
   }
+  if (sel.has(c.id) && sel.size > 1) return commencerGroupe(c, el, x, y);
   const r = el.getBoundingClientRect();
   const f = el.cloneNode(true);
   f.classList.add('fantome');
@@ -8559,13 +8716,15 @@ function finirGlisser(annule) {
   gl = null;
   cancelAnimationFrame(g.raf);
   g.fantome.remove();
-  g.el.classList.remove('fantome-src');
+  if (g.fantomes) g.fantomes.forEach(f => f.remove());
+  for (const el of $$('#grille .fantome-src')) el.classList.remove('fantome-src');
   $('#bulle').hidden = true;
   document.documentElement.classList.remove('s-glisse');
   vientDeGlisser = true;
   setTimeout(() => (vientDeGlisser = false), 0);
   const k = g.cible;
   if (annule || !k) return;
+  if (g.groupe) return deplacerGroupe(g.groupe, k, g.verrouilles);
   if (k.bloque) return toast('Aucun créneau libre dans cette colonne : le cours reste à sa place.');
   if (k.echange) return proposerEchange(g.id, k);
   deplacer(g.id, k.jour, k.ent, k.debut);
@@ -8593,6 +8752,24 @@ function deplacer(id, jour, ent, debut, exact) {
       modifier(() => (coursDe(id).salle = ancienneSalle))
     );
 }
+/** Pose le groupe là où il a été lâché (tous dans la même colonne), même sur d'autres cours : conflits signalés. */
+function deplacerGroupe(ids, k, verrouilles) {
+  const ch = champVue();
+  const immobile = ids.every(id => {
+    const c = coursDe(id),
+      p = k.pos.get(id);
+    return c.jour === p.jour && c.debut === p.debut && c[ch] === p[ch];
+  });
+  if (immobile) return;
+  modifier(() => ids.forEach(id => Object.assign(coursDe(id), k.pos.get(id))));
+  ids.forEach(eclat);
+  const n = k.conflits.size;
+  const morceaux = [`${ids.length}${NBSP}cours déplacés`];
+  if (n) morceaux.push(`${n}${NBSP}en conflit (en rouge)`);
+  if (verrouilles) morceaux.push(`${verrouilles}${NBSP}verrouillé${verrouilles > 1 ? 's' : ''} resté${verrouilles > 1 ? 's' : ''} en place`);
+  toast(morceaux.join(' · '), 'Annuler', annuler);
+}
+
 function eclat(id) {
   requestAnimationFrame(() => {
     const el = document.querySelector(`.carte[data-id="${CSS.escape(id)}"]`);
@@ -8651,17 +8828,24 @@ function initGlisser() {
   g.addEventListener('pointerdown', ev => {
     if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
     const el = ev.target.closest('.carte');
-    if (el && !ev.shiftKey) {
+    const mod = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    if (el && mod) {
+      /* Maj ou Ctrl + clic : ajouter à la sélection, ou l'en retirer */
+      ev.preventDefault();
+      basculerSel(el.dataset.id);
+    } else if (el) {
       appui = { el, x: ev.clientX, y: ev.clientY };
       ev.preventDefault();
-    } else if (!el && ev.target.closest('.cellule, td.col')) {
-      pan = { x: ev.clientX, y: ev.clientY, l: g.scrollLeft, t: g.scrollTop, bouge: false };
+    } else if (ev.target.closest('.cellule, td.col')) {
       ev.preventDefault();
+      if (mod) commencerLasso(ev.clientX, ev.clientY);
+      else pan = { x: ev.clientX, y: ev.clientY, l: g.scrollLeft, t: g.scrollTop, bouge: false };
     }
   });
   document.addEventListener('pointermove', ev => {
     if (ev.pointerType !== 'mouse') return;
     if (gl) return bougerGlisser(ev.clientX, ev.clientY, ev);
+    if (lasso) return bougerLasso(ev.clientX, ev.clientY);
     if (appui && Math.hypot(ev.clientX - appui.x, ev.clientY - appui.y) > SEUIL_SOURIS) {
       const a = appui;
       appui = null;
@@ -8681,6 +8865,7 @@ function initGlisser() {
   document.addEventListener('pointerup', ev => {
     if (ev.pointerType !== 'mouse') return;
     if (gl) return finirGlisser(false);
+    if (lasso) return finirLasso();
     if (appui) {
       const el = appui.el;
       appui = null;
@@ -8689,7 +8874,8 @@ function initGlisser() {
       const p = pan;
       pan = null;
       g.classList.remove('pan');
-      if (!p.bouge) clicCase(ev.clientX, ev.clientY);
+      /* clic dans le vide : vide la sélection s'il y en a une, sinon un nouveau cours */
+      if (!p.bouge && !viderSel()) clicCase(ev.clientX, ev.clientY);
     }
   });
   document.addEventListener('keydown', ev => {
@@ -8818,6 +9004,129 @@ function zoomer(k, d) {
   const v = d === 0 ? 1 : Math.max(0.5, Math.min(3, Math.round((pref[k] + d) * 4) / 4));
   reglerPref(k, v);
   afficher();
+}
+/* 05-selection.js : plusieurs cours choisis ensemble, au PC (décisions de François, 15/12/2026).
+   Maj + clic ou Ctrl + clic sur une carte l'ajoute ou la retire ; Maj + glisser (ou Ctrl + glisser) sur le fond trace
+   un rectangle qui prend tout ce qu'il touche (glisser sans touche fait toujours défiler la semaine) ; Ctrl+A prend tous
+   les cours affichés ; Échap, ou un clic dans le vide, vide la sélection. Une barre en bas : verrouiller, supprimer,
+   désélectionner. Glisser une carte choisie déplace tout le groupe dans la colonne où on lâche (05-glisser.js). */
+
+const sel = new Set();
+let lasso = null; /* {x, y, el, avant} pendant le tracé */
+
+function basculerSel(id) {
+  sel.has(id) ? sel.delete(id) : sel.add(id);
+  socle.vibrer && socle.vibrer('tick');
+  peindreSel();
+}
+function viderSel() {
+  if (!sel.size) return false;
+  sel.clear();
+  peindreSel();
+  return true;
+}
+/** Tous les cours affichés dans la grille (catégories cochées, colonne seule s'il y en a une). */
+function toutSelectionner() {
+  for (const el of $$('#grille .carte')) sel.add(el.dataset.id);
+  peindreSel();
+}
+
+/** Cartes et barre d'après la sélection ; les cours disparus (suppression, autre année, fichier relu) en sortent. */
+function peindreSel() {
+  const a = an();
+  for (const id of [...sel]) if (!a || !coursDe(id)) sel.delete(id);
+  for (const el of $$('#grille .carte')) el.classList.toggle('choisie', sel.has(el.dataset.id));
+  const b = $('#selBarre');
+  b.hidden = !sel.size;
+  document.body.classList.toggle('a-selection', !!sel.size);
+  if (!sel.size) return;
+  const L = [...sel].map(coursDe);
+  const caches = sel.size - $$('#grille .carte.choisie').length;
+  const h = L.reduce((s, c) => s + c.duree / 60, 0);
+  $('#selN').innerHTML = `<b>${sel.size}${NBSP}cours</b> · ${duree(h)}${caches ? ` <span class="aide">(${caches} hors de la vue)</span>` : ''}`;
+  const tous = L.every(c => c.verrou),
+    aucun = !L.some(c => c.verrou);
+  $('#selVerrou').textContent = tous ? 'Déverrouiller' : aucun ? 'Verrouiller' : 'Tout verrouiller';
+}
+
+function verrouillerSel() {
+  const L = [...sel].map(coursDe);
+  const v = !L.every(c => c.verrou);
+  modifier(() => L.forEach(c => (c.verrou = v)));
+  toast(`${L.length}${NBSP}cours ${v ? 'verrouillés' : 'déverrouillés'}`, 'Annuler', annuler);
+}
+function supprimerSel() {
+  const n = sel.size;
+  if (!n) return;
+  const ids = new Set(sel);
+  modifier(a => (a.cours = a.cours.filter(c => !ids.has(c.id))));
+  sel.clear();
+  peindreSel();
+  toast(`${n}${NBSP}cours supprimés`, 'Annuler', () => {
+    annuler();
+    ids.forEach(id => sel.add(id));
+    peindreSel();
+  });
+}
+
+/** Cours en conflit après un déplacement de groupe : même jour, horaires qui se chevauchent, même salle ou même
+ *  professeur (les cours du groupe entre eux compris : deux cours de jours différents peuvent se retrouver l'un
+ *  sur l'autre). `pos` : id → {jour, debut, [champ]} des cours déplacés. */
+function conflitsGroupe(a, pos) {
+  const L = a.cours.map(c => Object.assign({}, c, pos.get(c.id) || {})),
+    r = new Set();
+  for (const c of L) {
+    if (!pos.has(c.id)) continue;
+    for (const x of L)
+      if (
+        x.id !== c.id &&
+        x.jour === c.jour &&
+        x.debut < c.debut + c.duree &&
+        c.debut < x.debut + x.duree &&
+        ((c.salle && x.salle === c.salle) || (c.prof && x.prof === c.prof))
+      )
+        r.add(c.id);
+  }
+  return r;
+}
+
+/* ---- rectangle de sélection (Maj ou Ctrl + glisser sur le fond) ---- */
+
+function commencerLasso(x, y) {
+  const el = document.createElement('div');
+  el.className = 'lasso';
+  document.body.append(el);
+  lasso = { x, y, el, avant: new Set(sel), bouge: false };
+  bougerLasso(x, y);
+}
+function bougerLasso(x, y) {
+  if (Math.hypot(x - lasso.x, y - lasso.y) > 4) lasso.bouge = true;
+  const r = { l: Math.min(x, lasso.x), t: Math.min(y, lasso.y), r: Math.max(x, lasso.x), b: Math.max(y, lasso.y) };
+  Object.assign(lasso.el.style, { left: r.l + 'px', top: r.t + 'px', width: r.r - r.l + 'px', height: r.b - r.t + 'px' });
+  /* aperçu en direct : ce que le rectangle touche s'ajoute à ce qui était déjà choisi */
+  sel.clear();
+  lasso.avant.forEach(id => sel.add(id));
+  if (lasso.bouge)
+    for (const c of $$('#grille .carte')) {
+      const q = c.getBoundingClientRect();
+      if (q.right > r.l && q.left < r.r && q.bottom > r.t && q.top < r.b) sel.add(c.dataset.id);
+    }
+  peindreSel();
+}
+function finirLasso() {
+  if (!lasso) return;
+  lasso.el.remove();
+  const n = sel.size - lasso.avant.size;
+  lasso = null;
+  vientDeGlisser = true;
+  setTimeout(() => (vientDeGlisser = false), 0);
+  if (n > 0) socle.vibrer && socle.vibrer('click');
+}
+
+function initSelection() {
+  $('#selVerrou').onclick = verrouillerSel;
+  $('#selSuppr').onclick = supprimerSel;
+  $('#selVider').onclick = viderSel;
 }
 /* 06-fiche.js : la fiche d'un cours, pour le créer ou le modifier. Au PC, une feuille au milieu de l'écran ; au
    téléphone, plein écran (charte § 8). Rien ne change avant « Enregistrer » ; tout s'annule ensuite par Ctrl+Z. */
@@ -10004,6 +10313,16 @@ function initImpression() {
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
   {
+    d: '2026-12-15 23:00',
+    v: '0.4.10',
+    t: 'Plusieurs cours à la fois',
+    items: [
+      'Au PC, Maj + clic (ou Ctrl + clic) sur une carte l’ajoute à la sélection ou l’en retire ; Maj + glisser sur le fond trace un rectangle qui prend tous les cours qu’il touche (glisser le fond sans touche fait toujours défiler la semaine) ; Ctrl+A prend tous les cours affichés.',
+      'Glisser une carte choisie emmène tous les cours choisis dans la colonne où tu lâches, décalés du même temps (Alt : horaires gardés). Ils se posent même sur d’autres cours : les conflits sont annoncés et passent en rouge. Ctrl+Z ramène tout d’un coup.',
+      'Une barre en bas : nombre de cours et d’heures, Verrouiller, Supprimer (ou Suppr), Désélectionner (ou Échap, ou un clic dans le vide). Un cours verrouillé ne suit pas le groupe.'
+    ]
+  },
+  {
     d: '2026-12-15 22:30',
     v: '0.3.9',
     t: 'Horaires en 13:35',
@@ -10340,6 +10659,10 @@ function raccourcis(ev) {
     } else if (k === 's') {
       ev.preventDefault();
       socle.enregistrer();
+    } else if (k === 'a' && an() && !ouverte && !dansChamp) {
+      /* Ctrl+A : tous les cours affichés */
+      ev.preventDefault();
+      toutSelectionner();
     } else if (k === 'p' && an() && !ouverte) {
       /* Ctrl+P : l'aperçu de Contrepoint plutôt que la capture de l'écran */
       ev.preventDefault();
@@ -10358,8 +10681,12 @@ function raccourcis(ev) {
     reglerPref('suivi', !pref.suivi);
     afficher();
   } else if (ev.key === '?') $('#aide').showModal();
+  else if (ev.key === 'Escape' && sel.size) viderSel();
   else if (ev.key === 'Escape' && pref.focus) basculerFocus(pref.focus.vue, pref.focus.id);
-  else if ((ev.key === 'Delete' || ev.key === 'Backspace') && document.activeElement.classList.contains('carte')) {
+  else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel.size) {
+    ev.preventDefault();
+    supprimerSel();
+  } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && document.activeElement.classList.contains('carte')) {
     ev.preventDefault();
     supprimerCours(document.activeElement.dataset.id);
   }
@@ -10368,6 +10695,7 @@ function raccourcis(ev) {
 function retour() {
   /* bouton retour d'Android : l'aperçu d'impression (le socle ferme déjà les fenêtres et les menus), puis le focus */
   if (fermerImpression()) return true;
+  if (viderSel()) return true;
   if (pref.focus) {
     basculerFocus(pref.focus.vue, pref.focus.id);
     return true;
@@ -10377,6 +10705,7 @@ function retour() {
 
 initBoutons();
 initGlisser();
+initSelection();
 initFiche();
 initImpression();
 initAnnees();
