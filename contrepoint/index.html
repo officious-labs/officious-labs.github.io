@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215180207">
+<meta name="officious-page" content="20261215180636">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2640,6 +2640,281 @@ body.a-selection #s-toast {
   bottom: 4.6rem;
 }
 
+
+/* ---- liste des cours par intitulé (0.5) ---- */
+#liste {
+  display: none;
+}
+body.en-liste #grille,
+body.en-liste #zoom {
+  display: none !important;
+}
+body.en-liste #liste {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 2rem;
+  background: var(--fond);
+  overscroll-behavior: contain;
+}
+.li-bloc {
+  background: var(--papier);
+  border: 1px solid var(--filet);
+  border-radius: 10px;
+  box-shadow: var(--ombre);
+  padding: 0.85rem 1rem 0.9rem;
+}
+.li-intitules {
+  flex: 1 1 30rem;
+  max-width: 52rem;
+}
+.li-recap {
+  flex: 0 1 19rem;
+}
+.li-bloc h2 {
+  font:
+    700 15px/1.2 'Inter Display',
+    Inter,
+    sans-serif;
+  margin: 0.1rem 0 0.15rem;
+}
+.li-bloc .sous {
+  margin: 0;
+  color: var(--gris);
+  font-size: 12.5px;
+}
+.li-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+.li-outils {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.li-outils > button {
+  font-size: 12.5px;
+  padding: 0.25rem 0.6rem;
+  min-height: 0;
+}
+.li-rien {
+  color: var(--gris);
+  font-size: 13px;
+}
+.li-groupes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.li-groupe + .li-groupe {
+  border-top: 1px solid var(--filet2);
+}
+.li-ligne {
+  display: grid;
+  grid-template-columns: 0.9rem auto 1fr auto 4.4rem;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.42rem 0.35rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-size: 13.5px;
+  min-height: 0;
+  cursor: var(--s-cur-pointer);
+}
+.li-ligne:hover,
+.li-un:hover {
+  background: var(--survol);
+}
+.li-ligne .chevron {
+  color: var(--gris);
+  font-weight: 700;
+  text-align: center;
+  transition: transform 0.15s ease-out;
+}
+.li-groupe.ouvert .chevron {
+  transform: rotate(90deg);
+}
+.li-ligne .pastille,
+.li-un .pastille {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.li-un .pastille {
+  width: 7px;
+  height: 7px;
+  margin-right: 0.35rem;
+  vertical-align: 0.05em;
+}
+.li-nom {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-n {
+  color: var(--gris);
+  white-space: nowrap;
+}
+.li-n b {
+  color: var(--encre);
+}
+.li-h {
+  color: var(--gris);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.li-cours {
+  margin: 0 0 0.45rem 1.75rem;
+  animation: liOuvre 0.15s ease-out;
+}
+@keyframes liOuvre {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+.li-un {
+  display: grid;
+  grid-template-columns: 5.6rem 8.6rem 1fr 7rem;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.28rem 0.35rem;
+  border: 0;
+  border-top: 1px dashed var(--filet2);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  font-size: 12.5px;
+  min-height: 0;
+  color: var(--encre);
+  cursor: var(--s-cur-pointer);
+}
+.li-jour {
+  font-weight: 600;
+}
+.li-plage {
+  color: var(--gris);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.li-prof,
+.li-salle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-salle {
+  color: var(--gris);
+  text-align: right;
+}
+#liste .manque {
+  color: var(--rouge);
+  font-style: italic;
+}
+.li-r {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 13.5px;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--filet2);
+}
+.li-r span {
+  color: var(--gris);
+}
+.li-r.manque b {
+  color: var(--rouge);
+}
+.li-recap h2 {
+  margin-bottom: 0.35rem;
+}
+@media (max-width: 700px) {
+  body.en-liste #liste {
+    padding: 0.6rem 0.5rem 1.5rem;
+  }
+  .li-un {
+    grid-template-columns: 4.6rem 1fr auto;
+    row-gap: 0.05rem;
+  }
+  .li-jour {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  .li-plage {
+    grid-column: 2 / 4;
+  }
+  .li-prof {
+    grid-column: 2;
+  }
+  .li-salle {
+    grid-column: 3;
+  }
+  .li-ligne {
+    grid-template-columns: 0.9rem auto 1fr auto;
+  }
+  .li-h {
+    display: none;
+  }
+}
+
+/* liste des cours imprimée */
+.pg-table.liste td {
+  padding: 1.05mm 1.5mm;
+}
+.pg-table.liste .nom {
+  width: 46%;
+}
+.pg-table.liste tr.li-g td {
+  font-weight: 600;
+  border-bottom-color: #c9ced4;
+}
+.pg-table.liste.complet tr.li-g td {
+  padding-top: 2.6mm;
+  background: none;
+}
+.pg-table.liste.complet tr.li-c td {
+  font-size: 8.5pt;
+  color: #3a434d;
+}
+.pg-table.liste.complet tr.li-c td.nom {
+  font-weight: 500;
+  padding-left: 5mm;
+}
+.pg-table.liste .li-pl {
+  color: #5b6470;
+  margin-left: 2mm;
+  font-variant-numeric: tabular-nums;
+}
+.pg-table.liste .manque {
+  color: #b42318;
+  font-style: italic;
+}
+.pg-table.liste.complet th:nth-child(2),
+.pg-table.liste.complet th:nth-child(3),
+.pg-table.liste.complet tr.li-c td:nth-child(2),
+.pg-table.liste.complet tr.li-c td:nth-child(3) {
+  text-align: left;
+  width: 22%;
+}
 </style>
 </head>
 <body>
@@ -2647,6 +2922,7 @@ body.a-selection #s-toast {
   <symbol id="i-marque" viewBox="0 0 18 18"><rect x="0" y="1" width="10" height="4.4" rx="1.4" fill="var(--accent)"/><rect x="7" y="6.8" width="11" height="4.4" rx="1.4" fill="var(--accent)" fill-opacity=".55"/><rect x="2.5" y="12.6" width="11" height="4.4" rx="1.4" fill="var(--accent)" fill-opacity=".3"/></symbol>
   <symbol id="i-annuler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-retablir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-liste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></symbol>
   <symbol id="i-suivi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M4 12h13M4 18h6"/><path d="M20 4v16" opacity=".5"/></symbol>
   <symbol id="i-crayon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-verrou" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
@@ -2662,6 +2938,7 @@ body.a-selection #s-toast {
     <span class="seg pc-seul" id="coul" role="group" aria-label="Couleur des cartes" title="Couleur des cartes : par type de cours ou par professeur"><button data-v="type" aria-pressed="true">Type</button><button data-v="prof" aria-pressed="false">Prof</button></span>
     <button id="bAnnuler" class="icone" title="Annuler (Ctrl+Z)" aria-label="Annuler"><svg aria-hidden="true"><use href="#i-annuler"/></svg></button>
     <button id="bRetablir" class="icone pc-seul" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg aria-hidden="true"><use href="#i-retablir"/></svg></button>
+    <button id="bListe" class="icone" title="Liste des cours, par intitulé (L)" aria-label="Liste des cours" aria-pressed="false"><svg aria-hidden="true"><use href="#i-liste"/></svg></button>
     <button id="bSuivi" class="icone" title="Suivi des heures (S)" aria-label="Suivi des heures" aria-pressed="true"><svg aria-hidden="true"><use href="#i-suivi"/></svg></button>
     <button id="bMenu" class="icone" title="Plus d’actions" aria-haspopup="menu" aria-label="Plus d’actions">⋯</button>
   </span>
@@ -2693,6 +2970,7 @@ body.a-selection #s-toast {
 <main id="principal">
   <div id="grille" tabindex="-1"></div>
   <div class="zoom pc-seul" id="zoom"><span class="axe" title="Hauteur de la grille (Ctrl + molette)">↕</span><button id="zVmoins" aria-label="Moins haut">−</button><span id="zV" class="pc" title="Hauteur : revenir à 100 %">100 %</span><button id="zVplus" aria-label="Plus haut">+</button><span class="axe sep" title="Largeur des colonnes (Ctrl + Maj + molette)">↔</span><button id="zHmoins" aria-label="Plus étroit">−</button><span id="zH" class="pc" title="Largeur : revenir à 100 %">100 %</span><button id="zHplus" aria-label="Plus large">+</button></div>
+  <section id="liste" aria-label="Liste des cours"></section>
   <aside id="suivi" aria-label="Suivi des heures"></aside>
   <div id="vide" hidden>
     <h2>Emploi du temps FM</h2>
@@ -2817,6 +3095,7 @@ body.a-selection #s-toast {
     <dt>P</dt><dd>Professeurs et salles.</dd>
     <dt>Clic droit sur un nom</dt><dd>(en-tête de colonne ou suivi) Ouvre la fiche du professeur ou de la salle.</dd>
     <dt>S</dt><dd>Suivi des heures.</dd>
+    <dt>L</dt><dd>Liste des cours par intitulé, à la place de la grille (un intitulé se déplie sur ses cours ; un cours ouvre sa fiche) ; Échap, Salles ou Profs ramènent à la grille.</dd>
     <dt>Ctrl+P</dt><dd>Aperçu d’impression : par salle, par professeur, par jour ou le suivi des heures ; « Imprimer… » ouvre la boîte d’impression (une imprimante, ou « Enregistrer au format PDF »).</dd>
     <dt>Ctrl + molette</dt><dd>Hauteur de la grille ; avec Maj : largeur des colonnes.</dd>
   </dl>
@@ -8158,6 +8437,9 @@ const pref = {
   focus: lirePref('focus', null) /* {vue, id} : une seule colonne par jour */,
   suivi: lirePref('suivi', true),
   vides: lirePref('vides', false) /* masquer les colonnes sans cours ce jour-là */,
+  liste: lirePref('liste', false) /* la liste des cours à la place de la grille */,
+  listeTri: lirePref('listeTri', 'alpha') /* 'alpha' | 'nb' */,
+  deplies: new Set(lirePref('deplies', [])) /* intitulés dépliés dans la liste */,
   zoomV: lirePref('zoomV', 1),
   zoomH: lirePref('zoomH', 1),
   annee: lirePref('annee', '')
@@ -8317,15 +8599,17 @@ function afficher() {
   const a = an();
   $('#vide').hidden = !!a || (socle.ouvert && doc.annees.length > 0);
   $('#grille').hidden = $('#suivi').hidden = !a;
+  document.body.classList.toggle('en-liste', listeOuverte());
   if (!a) {
     $('#vide').hidden = false;
-    $('#grille').innerHTML = $('#suivi').innerHTML = '';
+    $('#grille').innerHTML = $('#suivi').innerHTML = $('#liste').innerHTML = '';
     enteteVide();
     boutonsAnnuler();
     return;
   }
   entete(a);
-  grille(a);
+  if (listeOuverte()) peindreListe(a);
+  else grille(a);
   suivi(a);
   boutonsAnnuler();
   /* les listes ouvertes suivent (annulation, fichier relu) */
@@ -8360,6 +8644,9 @@ function entete(a) {
   $('#zV').textContent = Math.round(pref.zoomV * 100) + NBSP + '%';
   $('#zH').textContent = Math.round(pref.zoomH * 100) + NBSP + '%';
   $('#bSuivi').setAttribute('aria-pressed', String(pref.suivi));
+  $('#bListe').setAttribute('aria-pressed', String(!!pref.liste));
+  /* dans la liste, Salles et Profs ne sont pas choisis : un clic ramène à la grille */
+  if (pref.liste) for (const x of $('#vue').children) x.setAttribute('aria-pressed', 'false');
 }
 
 function grille(a) {
@@ -9888,8 +10175,10 @@ const MODES_IMP = [
   ['salles', 'Par salle', 'Une page A4 par salle : sa semaine, un jour par colonne'],
   ['profs', 'Par professeur', 'Une page A4 par professeur : sa semaine, un jour par colonne'],
   ['jours', 'Par jour', 'Une page A3 à l’italienne par jour : une colonne par salle ou par professeur, comme la grille'],
-  ['suivi', 'Suivi des heures', 'Les heures de chaque professeur sur son contrat, sur une page A4']
+  ['suivi', 'Suivi des heures', 'Les heures de chaque professeur sur son contrat, sur une page A4'],
+  ['liste', 'Liste des cours', 'Les cours par intitulé, sur des pages A4 (Complet : chaque cours ; Abrégé : une ligne par intitulé)']
 ];
+const SANS_CHOIX = ['suivi', 'liste'];
 const A3_IMP = ['jours', 'semaine'];
 let imp = null; /* { mode, choix: Set } tant que l'aperçu est ouvert */
 
@@ -9900,7 +10189,7 @@ const coursImp = a => a.cours.filter(c => pref.cats.has(typeDe(c).cat));
 function choixPossibles(a, mode) {
   const cs = coursImp(a);
   if (mode === 'jours' || mode === 'semaine') return JOURS.map(j => ({ id: j, nom: j, n: cs.filter(c => c.jour === j).length }));
-  if (mode === 'suivi') return [];
+  if (SANS_CHOIX.includes(mode)) return [];
   const ch = mode === 'salles' ? 'salle' : 'prof';
   return listeDe(a, mode).map(e => ({ id: e.id, nom: e.nom || 'Sans nom', n: cs.filter(c => c[ch] === e.id).length, e }));
 }
@@ -9909,7 +10198,7 @@ function ouvrirImpression() {
   const a = an();
   if (!a) return;
   const foc = pref.focus && entitesVue(a).some(e => e.id === pref.focus.id) ? pref.focus : null;
-  const mode = foc ? foc.vue : lirePref('prMode', 'semaine');
+  const mode = listeOuverte() ? 'liste' : foc ? foc.vue : lirePref('prMode', 'semaine');
   imp = { mode, choix: null, detail: lirePref('prDetail', 'complet') };
   choisirDefaut(a, foc && foc.id);
   $('#impression').hidden = false;
@@ -9937,8 +10226,8 @@ function peindreImpression() {
   for (const b of $('#prMode').children) b.setAttribute('aria-pressed', String(b.dataset.v === imp.mode));
   const L = choixPossibles(a, imp.mode);
   const tous = L.length && L.every(x => imp.choix.has(x.id));
-  $('#prChoix').hidden = imp.mode === 'suivi';
-  $('#prDetail').hidden = imp.mode !== 'semaine';
+  $('#prChoix').hidden = SANS_CHOIX.includes(imp.mode);
+  $('#prDetail').hidden = !['semaine', 'liste'].includes(imp.mode);
   for (const b of $('#prDetail').children) b.setAttribute('aria-pressed', String(b.dataset.v === imp.detail));
   $('#prChoix').innerHTML = L.length
     ? `<button class="puce" data-tous="1" aria-pressed="${tous}">${imp.mode === 'salles' ? 'Toutes' : 'Tous'}</button>` +
@@ -9978,6 +10267,7 @@ function pagesImpression(a) {
   const cs = coursImp(a);
   const ordre = choixPossibles(a, imp.mode).filter(x => imp.choix.has(x.id));
   if (imp.mode === 'suivi') return pagesSuivi(a);
+  if (imp.mode === 'liste') return pagesListe(a, cs);
   /* une même échelle d'heures pour toutes les pages : on les compare d'un coup d'œil */
   const pris = cs.filter(c => (A3_IMP.includes(imp.mode) ? imp.choix.has(c.jour) : imp.choix.has(c[imp.mode === 'salles' ? 'salle' : 'prof'])));
   const ech = echelleImp(pris);
@@ -10243,6 +10533,57 @@ function pagesSuivi(a) {
   return pages;
 }
 
+/** Liste des cours par intitulé, dans l'ordre de la liste à l'écran (A–Z ou nombre). Complet : l'intitulé puis ses
+ *  cours (jour, horaire, professeur, salle) ; Abrégé : une ligne par intitulé. Un intitulé ne commence pas en bas de
+ *  page sans au moins un de ses cours. */
+const LIGNES_LISTE = 40;
+function pagesListe(a, cs) {
+  const G = intitules(cs);
+  const complet = imp.detail === 'complet';
+  const rouge = t => `<span class="manque">${t}</span>`;
+  const lignes = [];
+  for (const g of G) {
+    const pastille = `<span class="pastille" style="--c:${g.couleur}"></span>`;
+    const tete = complet
+      ? `<tr class="li-g"><td class="nom" colspan="3">${pastille}${esc(g.label)}<span class="li-pl">${g.cours.length}${NBSP}cours</span></td><td class="j fort">${duree(g.min / 60)}</td></tr>`
+      : `<tr class="li-g"><td class="nom">${pastille}${esc(g.label)}</td><td>${g.cours.length}</td><td class="fort">${duree(g.min / 60)}</td></tr>`;
+    if (!complet) {
+      lignes.push({ h: tete });
+      continue;
+    }
+    lignes.push({ h: tete, tete: true });
+    for (const c of g.cours) {
+      const p = profDe(a, c.prof),
+        s = salleDe(a, c.salle);
+      lignes.push({
+        h: `<tr class="li-c"><td class="nom">${c.jour}<span class="li-pl">${plage(c.debut, c.duree)}</span></td><td>${p ? esc(p.nom) : rouge('sans professeur')}</td><td>${
+          s ? esc(s.nom) : rouge('sans salle')
+        }</td><td class="j">${duree(c.duree / 60)}</td></tr>`
+      });
+    }
+  }
+  const total = duree(cs.reduce((s, c) => s + c.duree, 0) / 60);
+  const droite = `<span class="pg-chiffre">${cs.length}${NBSP}cours</span><span>${total} · ${G.length}${NBSP}intitulé${G.length > 1 ? 's' : ''}</span>`;
+  const entete = complet
+    ? '<thead><tr><th class="nom">Intitulé, puis jour et horaire</th><th>Professeur</th><th>Salle</th><th class="j">Durée</th></tr></thead>'
+    : '<thead><tr><th class="nom">Intitulé</th><th>Cours</th><th>Heures</th></tr></thead>';
+  const pages = [];
+  let i = 0;
+  while (i < lignes.length || !pages.length) {
+    let j = Math.min(lignes.length, i + LIGNES_LISTE);
+    if (j < lignes.length && lignes[j - 1].tete) j--; /* pas d'intitulé seul en bas de page */
+    pages.push(
+      `<section class="page a4 liste">${tetePage('Liste des cours', '', droite)}<table class="pg-table liste${complet ? ' complet' : ''}">${entete}<tbody>${lignes
+        .slice(i, j)
+        .map(l => l.h)
+        .join('')}</tbody></table></section>`
+    );
+    i = j;
+    if (!lignes.length) break;
+  }
+  return pages;
+}
+
 /* ---------- impression ---------- */
 
 /** Nom du document : celui que propose « Enregistrer au format PDF » (Edge : le titre de la page ; Android : le nom). */
@@ -10250,6 +10591,7 @@ function nomImpression() {
   const a = an();
   const base = 'Emploi du temps FM ' + (a.label || '');
   if (imp.mode === 'suivi') return base + ' - suivi des heures';
+  if (imp.mode === 'liste') return base + ' - liste des cours';
   const L = choixPossibles(a, imp.mode).filter(x => imp.choix.has(x.id));
   if (L.length === 1) return base + ' - ' + (imp.mode === 'salles' ? 'salle ' : '') + L[0].nom;
   return base + ' - ' + { semaine: 'semaine', salles: 'par salle', profs: 'par professeur', jours: 'par jour' }[imp.mode];
@@ -10306,12 +10648,136 @@ function initImpression() {
   $('#prFermer').onclick = fermerImpression;
   addEventListener('resize', zoomImpression);
 }
+/* 09-liste.js : la vue d'ensemble des cours en liste, reprise du panneau Suivi de l'artefact (§ 12.4 « Cours par
+   intitulé », et son « Récapitulatif global ») : une ligne par intitulé (nombre de cours, heures), qui se déplie sur
+   ses cours (jour, horaire, professeur, salle). Tri A–Z ou par nombre, « Tout déplier ». Elle prend la place de la
+   grille (bouton de l'en-tête, L) ; les catégories cochées s'y appliquent ; un cours ouvre sa fiche. Déplié et tri :
+   préférences de l'appareil. */
+
+const SANS_INTITULE = '(sans intitulé)';
+const listeOuverte = () => !!(pref.liste && an());
+/** Cours de la liste : ceux des catégories cochées (une colonne seule de la grille ne la restreint pas). */
+const coursListe = a => a.cours.filter(c => pref.cats.has(typeDe(c).cat));
+
+/** Les intitulés des cours donnés : [{label, cours (par jour puis heure), min, couleur}], dans l'ordre choisi. */
+function intitules(cs) {
+  const m = new Map();
+  for (const c of cs) {
+    const k = (c.label || '').trim() || SANS_INTITULE;
+    if (!m.has(k)) m.set(k, { label: k, cours: [], min: 0, couleur: typeDe(c).couleur });
+    const g = m.get(k);
+    g.cours.push(c);
+    g.min += c.duree;
+  }
+  const L = [...m.values()];
+  for (const g of L) g.cours.sort((p, q) => JOURS.indexOf(p.jour) - JOURS.indexOf(q.jour) || p.debut - q.debut);
+  const alpha = (p, q) => p.label.localeCompare(q.label, 'fr', { numeric: true, sensitivity: 'base' });
+  return L.sort(pref.listeTri === 'nb' ? (p, q) => q.cours.length - p.cours.length || alpha(p, q) : alpha);
+}
+
+function basculerListe(v) {
+  const ouvrir = v == null ? !pref.liste : v;
+  if (ouvrir === !!pref.liste) return;
+  reglerPref('liste', ouvrir);
+  if (ouvrir) viderSel();
+  afficher();
+  if (ouvrir) $('#liste').scrollTop = 0;
+}
+
+function peindreListe(a) {
+  const el = $('#liste');
+  const cs = coursListe(a);
+  const G = intitules(cs);
+  const filtre = pref.cats.size < CATEGORIES.length;
+  const tousDeplies = G.length && G.every(g => pref.deplies.has(g.label));
+  const qui = c => {
+    const p = profDe(a, c.prof),
+      s = salleDe(a, c.salle);
+    return [
+      `<span class="li-prof">${p ? `<i class="pastille" style="--c:${teinte(p, a.profs)}"></i>${esc(p.nom)}` : '<span class="manque">sans professeur</span>'}</span>`,
+      `<span class="li-salle">${s ? esc(s.nom) : '<span class="manque">sans salle</span>'}</span>`
+    ].join('');
+  };
+  let h = `<div class="li-bloc li-intitules"><div class="li-tete"><div><h2>Cours par intitulé</h2><p class="sous">${G.length}${NBSP}intitulé${G.length > 1 ? 's' : ''}${
+    filtre ? ' · ' + esc(CATEGORIES.filter(c => pref.cats.has(c.id)).map(c => c.libelle).join(', ')) : ''
+  }</p></div><span class="li-outils"><button id="liTout" ${G.length ? '' : 'disabled'}>${tousDeplies ? 'Tout replier' : 'Tout déplier'}</button><span class="seg" id="liTri" role="group" aria-label="Ordre"><button data-v="alpha" aria-pressed="${pref.listeTri !== 'nb'}" title="Par ordre alphabétique">A–Z</button><button data-v="nb" aria-pressed="${pref.listeTri === 'nb'}" title="Les plus nombreux d’abord">Nombre</button></span></span></div>`;
+  if (!G.length) h += `<p class="li-rien">Aucun cours${filtre ? ' dans les catégories cochées' : ''}.</p>`;
+  h += '<ul class="li-groupes">';
+  for (const g of G) {
+    const ouvert = pref.deplies.has(g.label);
+    h += `<li class="li-groupe${ouvert ? ' ouvert' : ''}"><button class="li-ligne" data-l="${esc(g.label)}" aria-expanded="${ouvert}"><span class="chevron" aria-hidden="true">›</span><i class="pastille" style="--c:${g.couleur}"></i><span class="li-nom">${esc(
+      g.label
+    )}</span><span class="li-n"><b>${g.cours.length}</b>${NBSP}cours</span><span class="li-h">${duree(g.min / 60)}</span></button>`;
+    if (ouvert)
+      h += `<div class="li-cours">${g.cours
+        .map(
+          c =>
+            `<button class="li-un" data-id="${esc(c.id)}" title="Ouvrir la fiche du cours"><span class="li-jour">${c.jour}</span><span class="li-plage">${plage(c.debut, c.duree)}</span>${qui(c)}</button>`
+        )
+        .join('')}</div>`;
+    h += '</li>';
+  }
+  h += '</ul></div>';
+
+  /* récapitulatif global (artefact) : les cours affichés ; les contrats et les dépassements, toutes catégories */
+  const tout = heuresParProf(a);
+  const trop = a.profs.filter(p => (tout.get(p.id) || 0) > (p.heures || 0) + 1e-9).length;
+  const sansP = cs.filter(c => !c.prof).length,
+    sansS = cs.filter(c => !c.salle).length;
+  const ligne = (l, v, rouge) => `<div class="li-r${rouge ? ' manque' : ''}"><span>${l}</span><b>${v}</b></div>`;
+  h += `<div class="li-bloc li-recap"><h2>Récapitulatif</h2>${ligne('Cours', cs.length)}${ligne('dont sans professeur', sansP, sansP > 0)}${ligne(
+    'dont sans salle',
+    sansS,
+    sansS > 0
+  )}${ligne('Heures de cours', duree(cs.reduce((s, c) => s + c.duree, 0) / 60))}${ligne('Heures des contrats', duree(a.profs.reduce((s, p) => s + (p.heures || 0), 0)))}${ligne(
+    'Professeurs en dépassement',
+    trop,
+    trop > 0
+  )}</div>`;
+  el.innerHTML = h;
+}
+
+function initListe() {
+  $('#bListe').onclick = () => basculerListe();
+  $('#liste').onclick = e => {
+    const l = e.target.closest('.li-ligne');
+    if (l) {
+      const s = new Set(pref.deplies);
+      s.has(l.dataset.l) ? s.delete(l.dataset.l) : s.add(l.dataset.l);
+      reglerPref('deplies', s);
+      return afficher();
+    }
+    const u = e.target.closest('.li-un');
+    if (u) return ouvrirFiche(u.dataset.id);
+    if (e.target.closest('#liTout')) {
+      const G = intitules(coursListe(an()));
+      const tous = G.every(g => pref.deplies.has(g.label));
+      reglerPref('deplies', new Set(tous ? [] : G.map(g => g.label)));
+      return afficher();
+    }
+    const t = e.target.closest('#liTri [data-v]');
+    if (t && t.dataset.v !== pref.listeTri) {
+      reglerPref('listeTri', t.dataset.v);
+      afficher();
+    }
+  };
+}
 /* 09-demarrage.js : notes de version, page lisible du PDF (et façade du PC), menu ⋯, raccourcis, démarrage du socle
    avec l'adaptateur de Contrepoint. */
 
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 23:30',
+    v: '0.5.11',
+    t: 'La liste des cours',
+    items: [
+      'Nouveau bouton dans l’en-tête (ou L) : la liste des cours par intitulé, comme dans le Suivi de l’artefact, à la place de la grille. Chaque intitulé donne son nombre de cours et ses heures, et se déplie sur ses cours (jour, horaire, professeur, salle). Tri A–Z ou par nombre, « Tout déplier », et un récapitulatif à côté.',
+      'Un clic sur un cours ouvre sa fiche. Les catégories cochées s’appliquent. Échap, Salles ou Profs ramènent à la grille.',
+      'Elle s’imprime : « Liste des cours » dans l’aperçu, en A4, Complet (chaque cours) ou Abrégé (une ligne par intitulé).'
+    ]
+  },
   {
     d: '2026-12-15 23:00',
     v: '0.4.10',
@@ -10488,8 +10954,9 @@ function initBoutons() {
   };
   $('#vue').onclick = e => {
     const b = e.target.closest('[data-v]');
-    if (!b || b.dataset.v === pref.vue) return;
+    if (!b || (b.dataset.v === pref.vue && !pref.liste)) return;
     reglerPref('vue', b.dataset.v);
+    reglerPref('liste', false);
     afficher();
   };
   $('#coul').onclick = e => {
@@ -10616,6 +11083,7 @@ function allerAAttribuer() {
   if (!L.length) return;
   attrDernier = (attrDernier + 1) % L.length;
   const c = L[attrDernier];
+  reglerPref('liste', false);
   if (!pref.cats.has(typeDe(c).cat) || pref.focus) {
     reglerPref('cats', new Set(CATEGORIES.map(x => x.id)));
     reglerPref('focus', null);
@@ -10680,8 +11148,12 @@ function raccourcis(ev) {
   } else if (k === 's') {
     reglerPref('suivi', !pref.suivi);
     afficher();
+  } else if (k === 'l' && an()) {
+    ev.preventDefault();
+    basculerListe();
   } else if (ev.key === '?') $('#aide').showModal();
   else if (ev.key === 'Escape' && sel.size) viderSel();
+  else if (ev.key === 'Escape' && listeOuverte()) basculerListe(false);
   else if (ev.key === 'Escape' && pref.focus) basculerFocus(pref.focus.vue, pref.focus.id);
   else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel.size) {
     ev.preventDefault();
@@ -10696,6 +11168,10 @@ function retour() {
   /* bouton retour d'Android : l'aperçu d'impression (le socle ferme déjà les fenêtres et les menus), puis le focus */
   if (fermerImpression()) return true;
   if (viderSel()) return true;
+  if (listeOuverte()) {
+    basculerListe(false);
+    return true;
+  }
   if (pref.focus) {
     basculerFocus(pref.focus.vue, pref.focus.id);
     return true;
@@ -10706,6 +11182,7 @@ function retour() {
 initBoutons();
 initGlisser();
 initSelection();
+initListe();
 initFiche();
 initImpression();
 initAnnees();
