@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215180636">
+<meta name="officious-page" content="20261215182437">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -1706,12 +1706,12 @@ td.col.indispo .cellule {
 
 /* ---- fenêtres ---- */
 dialog.feuille {
-  width: min(30rem, calc(100vw - 2rem));
+  width: min(36rem, calc(100vw - 2rem));
   border: 1px solid var(--filet);
   border-radius: 14px;
   background: var(--papier);
   color: var(--encre);
-  padding: 1rem 1.2rem 1rem;
+  padding: 1.25rem 1.5rem 1.2rem;
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
 }
 dialog.feuille::backdrop {
@@ -1731,7 +1731,7 @@ dialog.feuille h2 {
     700 17px/1.25 'Inter Display',
     Inter,
     sans-serif;
-  margin: 0 0 0.75rem;
+  margin: 0 0 1.1rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1744,8 +1744,8 @@ dialog.feuille h2 .pastille {
 }
 .champs {
   display: grid;
-  grid-template-columns: 6.2rem 1fr;
-  gap: 0.55rem 0.75rem;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.7rem 1rem;
   align-items: center;
 }
 .champs > label {
@@ -1764,7 +1764,8 @@ dialog textarea {
 }
 .champs .rangee {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
   align-items: center;
 }
 .champs .rangee input.heure {
@@ -1784,7 +1785,7 @@ dialog textarea {
 }
 .jours {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 .jours button {
   flex: 1;
@@ -1822,7 +1823,7 @@ dialog textarea {
 .pied {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-top: 1.4rem;
   align-items: center;
 }
 .pied .espace {
@@ -1930,7 +1931,7 @@ dialog textarea {
 
 /* ---- professeurs et salles (0.2) ---- */
 dialog.feuille.large {
-  width: min(36rem, calc(100vw - 2rem));
+  width: min(40rem, calc(100vw - 2rem));
 }
 dialog.feuille.petite {
   width: min(24rem, calc(100vw - 2rem));
@@ -10768,6 +10769,12 @@ function initListe() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 23:45',
+    v: '0.5.12',
+    t: 'Des fenêtres plus aérées',
+    items: ['La fiche d’un cours (et les autres fenêtres) est plus large et plus aérée : plus rien ne déborde ni ne touche le bord.']
+  },
   {
     d: '2026-12-15 23:30',
     v: '0.5.11',
