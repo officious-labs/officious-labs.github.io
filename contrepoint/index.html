@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215163223">
+<meta name="officious-page" content="20261215164754">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2349,82 +2349,68 @@ dialog.feuille h2 .aide {
   color: color-mix(in srgb, var(--c) 60%, #1f2933);
   border-left: 1mm solid var(--c);
   border-radius: 0.6mm 1mm 1mm 0.6mm;
-  padding: 0.6mm 1mm;
-  line-height: 1.2;
   margin-top: 0.3mm;
   /* début du cours : un filet de sa couleur en haut de la carte (avec le blanc laissé dessous, posImp) */
   box-shadow: inset 0 0.45mm 0 var(--c);
+  /* le texte au milieu, à distance des bords ; sa taille (--f) est réglée d'après la place (ajusterCartes) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.9mm 1mm 0.7mm;
+  text-align: center;
+  font-size: var(--f, 8pt);
+  line-height: 1.15;
 }
 .pg-carte[style*='--n'] {
   right: auto;
   left: calc(0.6mm + (100% - 1.2mm) * var(--k) / var(--n));
   width: calc((100% - 1.2mm) / var(--n) - 0.4mm);
 }
+.pg-txt {
+  max-width: 100%;
+  min-width: 0;
+}
 .pg-carte b {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--l, 3);
-  overflow: hidden;
-  font-size: 8pt;
+  display: block;
   font-weight: 700;
 }
 .pg-carte small {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1.5mm;
-  font-size: 7pt;
+  justify-content: center;
+  column-gap: 0.28em;
+  font-size: 0.84em;
   font-variant-numeric: tabular-nums;
+  margin-top: 0.15em;
+}
+.pg-carte small span,
+.pg-carte .qui {
+  white-space: nowrap;
 }
 .pg-carte .qui {
+  display: block;
+  font-size: 0.84em;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pg-carte .qui.manque {
   color: #b42318;
 }
-.page.a3 .pg-carte b {
-  font-size: 7.5pt;
+/* plus de place à la plus petite taille : l'intitulé sur deux lignes au plus, le reste coupé proprement */
+.pg-carte.serre {
+  padding-top: 0.5mm;
+  padding-bottom: 0.3mm;
+  line-height: 1.05;
 }
-.page.a3 .pg-carte small {
-  font-size: 6.5pt;
-}
-/* cours de 30 min environ : trois lignes serrées (intitulé, horaire, nom) */
-.pg-carte.basse {
-  padding-top: 0.35mm;
-  padding-bottom: 0;
-  line-height: 1.1;
-}
-.pg-carte.basse b {
-  -webkit-line-clamp: 1;
-}
-.pg-carte.basse .qui {
-  white-space: nowrap;
+.pg-carte.serre b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
-/* cours courts : l'intitulé sur une ligne, l'horaire à côté */
-.pg-carte.courte {
-  display: flex;
-  gap: 1.2mm;
-  align-items: baseline;
-  padding-top: 0.3mm;
-  padding-bottom: 0;
-}
-.pg-carte.courte b,
-.pg-carte.courte small {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-wrap: nowrap;
-}
-.pg-carte.courte b {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.pg-carte.courte small {
-  flex: 1 1 0;
-  min-width: 0;
+#prPages.mesure .page {
+  zoom: 1;
 }
 
 /* suivi des heures imprimé */
@@ -2577,62 +2563,12 @@ dialog.feuille h2 .aide {
 .pg-grille.semaine .d1 {
   border-left: 0.5mm solid #1f2933;
 }
-.pg-carte.mini {
-  left: 0.3mm;
-  right: 0.3mm;
-  padding: 0.3mm 0.2mm 0 0.4mm;
-  border-left-width: 0.6mm;
-  text-align: center;
-  line-height: 1.05;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.pg-carte.mini[style*='--n'] {
-  left: calc(0.3mm + (100% - 0.6mm) * var(--k) / var(--n));
-  width: calc((100% - 0.6mm) / var(--n) - 0.2mm);
-}
-.pg-carte.mini b {
-  font-size: 6pt;
-  -webkit-line-clamp: 2;
-  letter-spacing: -0.02em;
-}
-.pg-carte.mini .qui {
-  font-size: 5pt;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pg-carte.mini .qui.manque {
-  color: #b42318;
-}
-
-/* toute la semaine, version complète : intitulé entier, horaire, nom */
-.pg-carte.mini.complet {
-  justify-content: flex-start;
-  padding-top: 0.6mm;
-}
-.pg-carte.mini.complet b {
-  font-size: 5.6pt;
-  -webkit-line-clamp: var(--l, 2);
-}
-.pg-carte.mini.complet small {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 0.4mm;
-  font-size: 4.8pt;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-.pg-carte.mini.complet small span {
-  white-space: nowrap;
-}
-.pg-carte.mini.complet .qui {
-  font-size: 4.8pt;
-  font-weight: 600;
+.pg-grille.semaine .pg-carte {
+  left: 0.4mm;
+  right: 0.4mm;
+  border-left-width: 0.7mm;
+  padding-left: 0.6mm;
+  padding-right: 0.6mm;
 }
 #prDetail[hidden] {
   display: none;
@@ -9714,6 +9650,7 @@ function peindreImpression() {
   $('#prPages').classList.toggle('a3', a3);
   $('#prNote').textContent = pages.length ? `${pages.length} page${pages.length > 1 ? 's' : ''} ${a3 ? 'A3 à l’italienne' : 'A4'}` : '';
   $('#prImprimer').disabled = !pages.length;
+  ajusterCartes();
   zoomImpression();
 }
 
@@ -9786,23 +9723,51 @@ function posImp(c, ech) {
   return `top:${(((c.debut - ech.d) / tot) * 100).toFixed(3)}%;height:calc(${((c.duree / tot) * 100).toFixed(3)}% - 0.6mm);`;
 }
 
-/** Une carte imprimée : intitulé, horaire, l'autre (professeur sur la page d'une salle, salle sur celle d'un prof). */
-function carteImp(a, c, ech, voie, autre) {
-  const tot = ech.f - ech.d;
-  const pos = posImp(c, ech);
+/** Une carte imprimée : intitulé (entier, ou abrégé pour la semaine), horaire, et l'autre (le professeur sur une
+ *  colonne de salle, la salle sur une colonne de professeur : jamais ce que dit déjà l'en-tête de la colonne). */
+function carteImp(a, c, ech, voie, autre, court) {
   const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
   const qui =
     autre === 'prof' ? (profDe(a, c.prof) || {}).nom || 'Sans professeur' : autre === 'salle' ? (salleDe(a, c.salle) || {}).nom || 'Sans salle' : '';
   const manque = (autre === 'prof' && !c.prof) || (autre === 'salle' && !c.salle);
-  /* lignes de l'intitulé : ce que la hauteur laisse après l'horaire (3,4 mm par ligne) ; trop court : tout sur une ligne */
-  const h = c.duree * ech.mm - 1.4;
-  const courte = h < 7.2;
-  const lignes = Math.max(1, Math.floor((h - 3.2) / 3.4));
-  /* basse : l'intitulé sur une ligne, l'horaire et le nom sur la suivante */
-  const basse = !courte && h < 10.8;
-  return `<div class="pg-carte${courte ? ' courte' : basse ? ' basse' : ''}" style="--c:${couleurCours(a, c)};--l:${lignes};${lane}${pos}"><b>${esc(c.label)}</b><small>${plage(c.debut, c.duree)}${
-    qui ? `<span class="qui${manque ? ' manque' : ''}">${esc(qui)}</span>` : ''
-  }</small></div>`;
+  const horaire = court ? '' : `<small><span>${hm(c.debut)}${NBSP}–</span><span>${hm(c.debut + c.duree)}</span></small>`;
+  return `<div class="pg-carte" data-d="${c.duree}" style="--c:${couleurCours(a, c)};${lane}${posImp(c, ech)}"><div class="pg-txt"><b>${esc(
+    court ? intituleCourt(c) : c.label
+  )}</b>${horaire}${qui ? `<span class="qui${manque ? ' manque' : ''}">${esc(qui)}</span>` : ''}</div></div>`;
+}
+
+/* ---------- taille du texte des cartes : la plus grande qui tient, dans des bornes ----------
+   Une taille par page, la plus grande (jusqu'à MAX_F) où tous les cours d'une heure ou plus tiennent en entier ; les
+   cartes plus courtes qui débordent descendent seules, jusqu'à MIN_F, puis se serrent (intitulé sur deux lignes). */
+const MIN_F = 5,
+  PAS_F = 0.25;
+const deborde = el =>
+  el.scrollHeight > el.clientHeight + 0.5 || [...el.querySelectorAll('b, small, .qui')].some(x => x.scrollWidth > x.clientWidth + 0.5);
+function ajusterCartes() {
+  const box = $('#prPages');
+  box.classList.add('mesure');
+  for (const pg of box.querySelectorAll('.page')) {
+    const cartes = [...pg.querySelectorAll('.pg-carte')];
+    if (!cartes.length) continue;
+    const max = pg.querySelector('.pg-grille.semaine') ? 9 : 10.5;
+    const longues = cartes.filter(c => +c.dataset.d >= 60);
+    const temoins = longues.length ? longues : cartes;
+    let f = max;
+    pg.style.setProperty('--f', f + 'pt');
+    while (f > MIN_F && temoins.some(deborde)) {
+      f -= PAS_F;
+      pg.style.setProperty('--f', f + 'pt');
+    }
+    for (const c of cartes) {
+      let g = f;
+      while (g > MIN_F && deborde(c)) {
+        g -= PAS_F;
+        c.style.setProperty('--f', g + 'pt');
+      }
+      if (deborde(c)) c.classList.add('serre');
+    }
+  }
+  box.classList.remove('mesure');
 }
 
 /** Page d'une salle ou d'un professeur : la semaine, un jour par colonne (les jours où il est là, ou a cours). */
@@ -9908,22 +9873,7 @@ function pageSemaine(a, jours, cs, ech) {
   h += `<div class="pg-corps">${r.heures}${r.lignes}`;
   for (const x of cols) {
     const v = couloirs(x.L);
-    h += `<div class="pg-col${x.d1 ? ' d1' : ''}">${x.L.map(c => {
-      const voie = v.get(c.id);
-      const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
-      const haut = c.duree * ech.mm;
-      const qui = autre === 'prof' ? (profDe(a, c.prof) || {}).nom || '?' : (salleDe(a, c.salle) || {}).nom || '?';
-      if (complet) {
-        /* toutes les infos : intitulé entier (autant de lignes que la hauteur en laisse), horaire, professeur ou salle */
-        const l = Math.max(1, Math.floor((haut - 1 - 4) / 2.2));
-        return `<div class="pg-carte mini complet" style="--c:${couleurCours(a, c)};--l:${l};${lane}${posImp(c, ech)}"><b>${esc(c.label)}</b><small><span>${hm(c.debut)}${NBSP}–</span> <span>${hm(
-          c.debut + c.duree
-        )}</span></small>${haut >= 6.5 ? `<span class="qui${c[autre] ? '' : ' manque'}">${esc(qui)}</span>` : ''}</div>`;
-      }
-      return `<div class="pg-carte mini" style="--c:${couleurCours(a, c)};${lane}${posImp(c, ech)}"><b>${esc(intituleCourt(c))}</b>${
-        haut >= 8 ? `<span class="qui${c[autre] ? '' : ' manque'}">${esc(qui)}</span>` : ''
-      }</div>`;
-    }).join('')}</div>`;
+    h += `<div class="pg-col${x.d1 ? ' d1' : ''}">${x.L.map(c => carteImp(a, c, ech, v.get(c.id), autre, !complet)).join('')}</div>`;
   }
   h += `</div></div>`;
   const droite = `<span class="pg-chiffre">${cs.filter(c => jours.includes(c.jour)).length} cours</span><span>${ch === 'salle' ? 'par salle' : 'par professeur'}</span>`;
@@ -10039,6 +9989,15 @@ function initImpression() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 21:30',
+    v: '0.3.8',
+    t: 'Un texte à la taille de la place',
+    items: [
+      'Impression : le texte des cartes prend la taille que la place permet, entre 5 et 9 pt sur la semaine en A3, jusqu’à 10,5 pt sur les autres pages, centré et à distance du bord.',
+      'Une carte trop courte pour tout montrer rapetisse seule, sans toucher aux autres.'
+    ]
+  },
   {
     d: '2026-12-15 20:30',
     v: '0.3.7',
