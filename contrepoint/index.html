@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215154441">
+<meta name="officious-page" content="20261215163223">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2351,7 +2351,9 @@ dialog.feuille h2 .aide {
   border-radius: 0.6mm 1mm 1mm 0.6mm;
   padding: 0.6mm 1mm;
   line-height: 1.2;
-  margin-top: 0.2mm;
+  margin-top: 0.3mm;
+  /* début du cours : un filet de sa couleur en haut de la carte (avec le blanc laissé dessous, posImp) */
+  box-shadow: inset 0 0.45mm 0 var(--c);
 }
 .pg-carte[style*='--n'] {
   right: auto;
@@ -2605,6 +2607,36 @@ dialog.feuille h2 .aide {
 .pg-carte.mini .qui.manque {
   color: #b42318;
 }
+
+/* toute la semaine, version complète : intitulé entier, horaire, nom */
+.pg-carte.mini.complet {
+  justify-content: flex-start;
+  padding-top: 0.6mm;
+}
+.pg-carte.mini.complet b {
+  font-size: 5.6pt;
+  -webkit-line-clamp: var(--l, 2);
+}
+.pg-carte.mini.complet small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.4mm;
+  font-size: 4.8pt;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pg-carte.mini.complet small span {
+  white-space: nowrap;
+}
+.pg-carte.mini.complet .qui {
+  font-size: 4.8pt;
+  font-weight: 600;
+}
+#prDetail[hidden] {
+  display: none;
+}
 </style>
 </head>
 <body>
@@ -2671,6 +2703,7 @@ dialog.feuille h2 .aide {
 <section id="impression" hidden aria-label="Impression">
   <div class="outils">
     <span class="seg" id="prMode" role="group" aria-label="Mise en page"></span>
+    <span class="seg" id="prDetail" role="group" aria-label="Détail des cartes" hidden><button data-v="complet" aria-pressed="true" title="Intitulé entier, horaire, professeur (ou salle)">Complet</button><button data-v="court" aria-pressed="false" title="Intitulés abrégés (« 1C4 », « PCV », « Moyens ») et professeur (ou salle)">Abrégé</button></span>
     <span class="puces" id="prChoix" role="group" aria-label="À imprimer"></span>
     <span class="espace"></span>
     <span id="prNote" class="aide"></span>
@@ -9606,7 +9639,7 @@ function initEquipe() {
    masquées dans la grille ne s'impriment pas. */
 
 const MODES_IMP = [
-  ['semaine', 'Toute la semaine', 'Tout l’emploi du temps sur une page A3 à l’italienne, intitulés abrégés'],
+  ['semaine', 'Toute la semaine', 'Tout l’emploi du temps sur une page A3 à l’italienne'],
   ['salles', 'Par salle', 'Une page A4 par salle : sa semaine, un jour par colonne'],
   ['profs', 'Par professeur', 'Une page A4 par professeur : sa semaine, un jour par colonne'],
   ['jours', 'Par jour', 'Une page A3 à l’italienne par jour : une colonne par salle ou par professeur, comme la grille'],
@@ -9632,7 +9665,7 @@ function ouvrirImpression() {
   if (!a) return;
   const foc = pref.focus && entitesVue(a).some(e => e.id === pref.focus.id) ? pref.focus : null;
   const mode = foc ? foc.vue : lirePref('prMode', 'semaine');
-  imp = { mode, choix: null };
+  imp = { mode, choix: null, detail: lirePref('prDetail', 'complet') };
   choisirDefaut(a, foc && foc.id);
   $('#impression').hidden = false;
   document.body.classList.add('en-impression');
@@ -9660,6 +9693,8 @@ function peindreImpression() {
   const L = choixPossibles(a, imp.mode);
   const tous = L.length && L.every(x => imp.choix.has(x.id));
   $('#prChoix').hidden = imp.mode === 'suivi';
+  $('#prDetail').hidden = imp.mode !== 'semaine';
+  for (const b of $('#prDetail').children) b.setAttribute('aria-pressed', String(b.dataset.v === imp.detail));
   $('#prChoix').innerHTML = L.length
     ? `<button class="puce" data-tous="1" aria-pressed="${tous}">${imp.mode === 'salles' ? 'Toutes' : 'Tous'}</button>` +
       L.map(
@@ -9744,10 +9779,17 @@ function reglesImp(ech) {
   return { heures: `<div class="pg-heures">${h}</div>`, lignes: `<div class="pg-lignes">${l}</div>` };
 }
 
+/** Place d'une carte dans sa colonne. Chaque carte laisse un blanc de 0,6 mm sous elle : deux cours qui se suivent
+ *  (même de même couleur) restent deux cartes distinctes, avec la fin de l'un et le début de l'autre bien visibles. */
+function posImp(c, ech) {
+  const tot = ech.f - ech.d;
+  return `top:${(((c.debut - ech.d) / tot) * 100).toFixed(3)}%;height:calc(${((c.duree / tot) * 100).toFixed(3)}% - 0.6mm);`;
+}
+
 /** Une carte imprimée : intitulé, horaire, l'autre (professeur sur la page d'une salle, salle sur celle d'un prof). */
 function carteImp(a, c, ech, voie, autre) {
   const tot = ech.f - ech.d;
-  const pos = `top:${(((c.debut - ech.d) / tot) * 100).toFixed(3)}%;height:${((c.duree / tot) * 100).toFixed(3)}%;`;
+  const pos = posImp(c, ech);
   const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
   const qui =
     autre === 'prof' ? (profDe(a, c.prof) || {}).nom || 'Sans professeur' : autre === 'salle' ? (salleDe(a, c.salle) || {}).nom || 'Sans salle' : '';
@@ -9857,7 +9899,7 @@ function pageSemaine(a, jours, cs, ech) {
     ents.forEach((e, k) => cols.push({ j, e, d1: k === 0, n: ents.length, L: duJour.filter(c => c[ch] === e.id) }));
   }
   const r = reglesImp(ech);
-  const tot = ech.f - ech.d;
+  const complet = imp.detail === 'complet';
   let h = `<div class="pg-grille semaine" style="--nj:${Math.max(1, cols.length)}"><div class="pg-coin"></div>`;
   for (const x of cols)
     if (x.d1) h += `<div class="pg-jour" style="grid-column:span ${x.n}">${x.j}</div>`;
@@ -9871,7 +9913,14 @@ function pageSemaine(a, jours, cs, ech) {
       const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
       const haut = c.duree * ech.mm;
       const qui = autre === 'prof' ? (profDe(a, c.prof) || {}).nom || '?' : (salleDe(a, c.salle) || {}).nom || '?';
-      return `<div class="pg-carte mini" style="--c:${couleurCours(a, c)};${lane}top:${(((c.debut - ech.d) / tot) * 100).toFixed(3)}%;height:${((c.duree / tot) * 100).toFixed(3)}%"><b>${esc(intituleCourt(c))}</b>${
+      if (complet) {
+        /* toutes les infos : intitulé entier (autant de lignes que la hauteur en laisse), horaire, professeur ou salle */
+        const l = Math.max(1, Math.floor((haut - 1 - 4) / 2.2));
+        return `<div class="pg-carte mini complet" style="--c:${couleurCours(a, c)};--l:${l};${lane}${posImp(c, ech)}"><b>${esc(c.label)}</b><small><span>${hm(c.debut)}${NBSP}–</span> <span>${hm(
+          c.debut + c.duree
+        )}</span></small>${haut >= 6.5 ? `<span class="qui${c[autre] ? '' : ' manque'}">${esc(qui)}</span>` : ''}</div>`;
+      }
+      return `<div class="pg-carte mini" style="--c:${couleurCours(a, c)};${lane}${posImp(c, ech)}"><b>${esc(intituleCourt(c))}</b>${
         haut >= 8 ? `<span class="qui${c[autre] ? '' : ' manque'}">${esc(qui)}</span>` : ''
       }</div>`;
     }).join('')}</div>`;
@@ -9953,6 +10002,13 @@ function initImpression() {
     choisirDefaut(an());
     peindreImpression();
   };
+  $('#prDetail').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || !imp || b.dataset.v === imp.detail) return;
+    imp.detail = b.dataset.v;
+    ecrirePref('prDetail', imp.detail);
+    peindreImpression();
+  };
   const choix = (e, seul) => {
     const b = e.target.closest('button');
     if (!b || !imp) return;
@@ -9983,6 +10039,15 @@ function initImpression() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 20:30',
+    v: '0.3.7',
+    t: 'Toute la semaine, en complet',
+    items: [
+      'Impression « Toute la semaine » : choix entre Complet (intitulé entier, horaire de début et de fin, professeur ou salle) et Abrégé (« 1C4 », « PCV »…). Complet par défaut.',
+      'Sur toutes les pages imprimées, deux cours qui se suivent restent deux cartes distinctes : un blanc entre elles et un filet de couleur en haut de chacune marquent la fin de l’un et le début de l’autre.'
+    ]
+  },
   {
     d: '2026-12-15 19:45',
     v: '0.3.6',
