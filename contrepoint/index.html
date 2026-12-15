@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215222450">
+<meta name="officious-page" content="20261215225743">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -3489,6 +3489,8 @@ function libreActif() {
   return !!AND && !tel.local && !heuresBureau() && synchroLibre();
 }
 function reglerSynchroLibre(on) {
+  /* 1.25.1 : OneDrive coupé au téléphone : l'interrupteur ne s'allume plus (il n'aurait rien ouvert, mais le disait) */
+  if (on && onedriveCoupe()) on = false;
   try {
     if (on) localStorage.setItem(CLE_LIBRE, String(reprise().getTime()));
     else localStorage.removeItem(CLE_LIBRE);
@@ -5489,6 +5491,13 @@ function demanderEnvoi() {
 }
 /* l'interrupteur de la fenêtre : il bascule, puis la fenêtre se referme et un message dit ce qui vaut désormais */
 function basculerLibre(on) {
+  if (onedriveCoupe()) {
+    /* 1.25.1 : rien ne s'allume ; le message dit pourquoi (avant : « Synchronisé hors des heures… », faux) */
+    reglerSynchroLibre(false);
+    setTimeout(() => $s('#s-forcer').open && $s('#s-forcer').close(), 250);
+    toast(TEXTE_COUPE + '\u00a0: rien n’est lu ni envoyé, à aucune heure');
+    return;
+  }
   reglerSynchroLibre(on);
   setTimeout(() => $s('#s-forcer').open && $s('#s-forcer').close(), 250);
   vibrer('tick');
@@ -5499,6 +5508,7 @@ function basculerLibre(on) {
   );
 }
 async function envoyerQuandMeme() {
+  if (onedriveCoupe()) return toast(TEXTE_COUPE + '\u00a0: rien n’est lu ni envoyé, à aucune heure'); /* 1.25.1 */
   journal('envoyer quand même');
   ouvertureForcee = Date.now() + 120e3;
   try {
@@ -7840,7 +7850,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.25.0',
+  version: '1.25.1',
   demarrer,
   /* fichier */
   modifie,
@@ -7879,6 +7889,10 @@ return {
   TACTILE,
   hasFS,
   horsHeures,
+  /** 1.25 : OneDrive coupé au téléphone (Compagnon, fichier de OneDrive) : l'outil masque ce qui l'ouvrirait */
+  get onedriveCoupe() {
+    return onedriveCoupe();
+  },
   texteHorsHeures,
   texteReprise,
   demanderEnvoi,
@@ -10949,6 +10963,12 @@ function initListe() {
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
   {
+    d: '2026-12-16 10:00',
+    v: '0.7.16',
+    t: 'OneDrive coupé : plus d’interrupteur trompeur',
+    items: ['Téléphone\u00a0: «\u00a0Synchroniser hors des heures\u00a0» disparaît, puisque OneDrive est coupé. Avant, le toucher affichait «\u00a0Synchronisé hors des heures\u00a0», alors que rien ne partait.']
+  },
+  {
     d: '2026-12-16 09:45',
     v: '0.7.15',
     t: 'OneDrive coupé sur le téléphone',
@@ -11147,6 +11167,7 @@ function initBoutons() {
     $('#vOuvrir').textContent = 'Choisir le fichier';
     $('[data-act=ouvrir]').textContent = 'Choisir un autre fichier…';
     for (const k of ['actualiser', 'outils', 'horsheures']) $(`[data-act=${k}]`).hidden = false;
+    $('[data-act=horsheures]').hidden = socle.onedriveCoupe; /* socle 1.25 : OneDrive coupé au téléphone */
   } else if (!hasFS) {
     $('#vOuvrir').textContent = 'Ouvrir une copie du fichier';
     $('[data-act=ouvrir]').textContent = 'Ouvrir une copie…';
@@ -11221,6 +11242,7 @@ function initBoutons() {
     ev.stopPropagation();
     if (!menu.hidden) return fermerMenu();
     $('[data-act=horsheures]').setAttribute('aria-checked', String(socle.synchroLibre));
+    if (AND) $('[data-act=horsheures]').hidden = socle.onedriveCoupe;
     $('[data-act=passerpdf]').hidden = AND || !hasFS || !socle.ouvert || socle.format !== 'md';
     $('[data-act=fusionner]').hidden = AND || !hasFS || !socle.ouvert;
     $('[data-act=nouveau-cours]').hidden = !an();
