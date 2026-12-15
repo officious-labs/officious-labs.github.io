@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215154132">
+<meta name="officious-page" content="20261215154226">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -9768,7 +9768,8 @@ function pageEntite(a, mode, e, cs, ech) {
   const ch = mode === 'salles' ? 'salle' : 'prof',
     autre = mode === 'salles' ? 'prof' : 'salle';
   const siens = cs.filter(c => c[ch] === e.id);
-  const jours = JOURS.filter(j => !e.jours || e.jours.includes(j) || siens.some(c => c.jour === j));
+  /* professeur : toute la semaine, ses jours d'absence hachurés (demande de François, 15/12) ; salle : ses jours d'ouverture */
+  const jours = mode === 'profs' ? JOURS : JOURS.filter(j => !e.jours || e.jours.includes(j) || siens.some(c => c.jour === j));
   const r = reglesImp(ech);
   let droite;
   const h = siens.reduce((s, c) => s + c.duree / 60, 0);
@@ -9982,6 +9983,12 @@ function initImpression() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 19:30',
+    v: '0.3.5',
+    t: 'Page d’un professeur : toute la semaine',
+    items: ['À l’impression, la page d’un professeur montre les six jours, même ceux où il ne vient pas (hachurés).']
+  },
   {
     d: '2026-12-15 19:00',
     v: '0.3.4',
