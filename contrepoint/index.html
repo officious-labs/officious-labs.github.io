@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215164754">
+<meta name="officious-page" content="20261215174019">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -9725,12 +9725,15 @@ function posImp(c, ech) {
 
 /** Une carte imprimée : intitulé (entier, ou abrégé pour la semaine), horaire, et l'autre (le professeur sur une
  *  colonne de salle, la salle sur une colonne de professeur : jamais ce que dit déjà l'en-tête de la colonne). */
+/** Horaire d'une carte imprimée : « 13:35 », plus court que « 13 h 35 » (demande de François, 0.3.9). */
+const hmImp = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+
 function carteImp(a, c, ech, voie, autre, court) {
   const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
   const qui =
     autre === 'prof' ? (profDe(a, c.prof) || {}).nom || 'Sans professeur' : autre === 'salle' ? (salleDe(a, c.salle) || {}).nom || 'Sans salle' : '';
   const manque = (autre === 'prof' && !c.prof) || (autre === 'salle' && !c.salle);
-  const horaire = court ? '' : `<small><span>${hm(c.debut)}${NBSP}–</span><span>${hm(c.debut + c.duree)}</span></small>`;
+  const horaire = court ? '' : `<small><span>${hmImp(c.debut)}${NBSP}–</span><span>${hmImp(c.debut + c.duree)}</span></small>`;
   return `<div class="pg-carte" data-d="${c.duree}" style="--c:${couleurCours(a, c)};${lane}${posImp(c, ech)}"><div class="pg-txt"><b>${esc(
     court ? intituleCourt(c) : c.label
   )}</b>${horaire}${qui ? `<span class="qui${manque ? ' manque' : ''}">${esc(qui)}</span>` : ''}</div></div>`;
@@ -9743,6 +9746,11 @@ const MIN_F = 5,
   PAS_F = 0.25;
 const deborde = el =>
   el.scrollHeight > el.clientHeight + 0.5 || [...el.querySelectorAll('b, small, .qui')].some(x => x.scrollWidth > x.clientWidth + 0.5);
+/* Pour la taille de la page, l'horaire doit en plus tenir sur une ligne (ses deux moitiés à la même hauteur). */
+const horaireCoupe = el => {
+  const s = el.querySelectorAll('small span');
+  return s.length === 2 && s[1].offsetTop > s[0].offsetTop + 1;
+};
 function ajusterCartes() {
   const box = $('#prPages');
   box.classList.add('mesure');
@@ -9752,12 +9760,18 @@ function ajusterCartes() {
     const max = pg.querySelector('.pg-grille.semaine') ? 9 : 10.5;
     const longues = cartes.filter(c => +c.dataset.d >= 60);
     const temoins = longues.length ? longues : cartes;
-    let f = max;
-    pg.style.setProperty('--f', f + 'pt');
-    while (f > MIN_F && temoins.some(deborde)) {
-      f -= PAS_F;
+    const taille = test => {
+      let f = max;
       pg.style.setProperty('--f', f + 'pt');
-    }
+      while (f > MIN_F && temoins.some(test)) {
+        f -= PAS_F;
+        pg.style.setProperty('--f', f + 'pt');
+      }
+      return f;
+    };
+    // L'horaire sur une ligne si c'est possible ; sinon (colonnes trop étroites même à MIN_F), on n'y sacrifie pas la taille.
+    let f = taille(c => deborde(c) || horaireCoupe(c));
+    if (temoins.some(c => deborde(c) || horaireCoupe(c))) f = taille(deborde);
     for (const c of cartes) {
       let g = f;
       while (g > MIN_F && deborde(c)) {
@@ -9989,6 +10003,14 @@ function initImpression() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 22:30',
+    v: '0.3.9',
+    t: 'Horaires en 13:35',
+    items: [
+      'Impression : l’horaire des cartes s’écrit « 13:35 – 14:50 », plus court, et tient sur une seule ligne ; la taille du texte est choisie pour cela quand la place le permet.'
+    ]
+  },
   {
     d: '2026-12-15 21:30',
     v: '0.3.8',
