@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215152725">
+<meta name="officious-page" content="20261215154132">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2549,6 +2549,61 @@ dialog.feuille h2 .aide {
   .page:last-child {
     break-after: auto;
   }
+}
+
+/* toute la semaine sur une A3 (0.3.4) : bande des jours, colonnes étroites, intitulés abrégés */
+.pg-grille.semaine {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.pg-grille.semaine .pg-coin {
+  grid-row: span 2;
+}
+.pg-jour {
+  font-weight: 700;
+  font-size: 9pt;
+  text-align: center;
+  padding: 0.8mm 0 0.6mm;
+  border-left: 0.5mm solid #1f2933;
+  background: #f1f3f5;
+}
+.pg-grille.semaine .pg-col-tete {
+  font-size: 5.5pt;
+  font-weight: 600;
+  padding: 0.8mm 0.2mm;
+  display: block;
+}
+.pg-grille.semaine .d1 {
+  border-left: 0.5mm solid #1f2933;
+}
+.pg-carte.mini {
+  left: 0.3mm;
+  right: 0.3mm;
+  padding: 0.3mm 0.2mm 0 0.4mm;
+  border-left-width: 0.6mm;
+  text-align: center;
+  line-height: 1.05;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pg-carte.mini[style*='--n'] {
+  left: calc(0.3mm + (100% - 0.6mm) * var(--k) / var(--n));
+  width: calc((100% - 0.6mm) / var(--n) - 0.2mm);
+}
+.pg-carte.mini b {
+  font-size: 6pt;
+  -webkit-line-clamp: 2;
+  letter-spacing: -0.02em;
+}
+.pg-carte.mini .qui {
+  font-size: 5pt;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-carte.mini .qui.manque {
+  color: #b42318;
 }
 </style>
 </head>
@@ -9546,15 +9601,18 @@ function initEquipe() {
    Une section plein écran montre les pages telles qu'elles sortiront ; « Imprimer… » ouvre la boîte d'impression du
    système (Edge au PC ; Android par le Compagnon au téléphone), qui imprime ou enregistre en PDF.
    Mises en page : une page A4 par salle ou par professeur (la semaine, un jour par colonne), une page A3 à l'italienne
-   par jour (une colonne par salle ou par professeur, comme la grille), le suivi des heures sur A4. Les catégories
+   par jour (une colonne par salle ou par professeur, comme la grille), toute la semaine sur une A3 (0.3.4 : la première
+   que François a cherchée), le suivi des heures sur A4. Les catégories
    masquées dans la grille ne s'impriment pas. */
 
 const MODES_IMP = [
+  ['semaine', 'Toute la semaine', 'Tout l’emploi du temps sur une page A3 à l’italienne, intitulés abrégés'],
   ['salles', 'Par salle', 'Une page A4 par salle : sa semaine, un jour par colonne'],
   ['profs', 'Par professeur', 'Une page A4 par professeur : sa semaine, un jour par colonne'],
   ['jours', 'Par jour', 'Une page A3 à l’italienne par jour : une colonne par salle ou par professeur, comme la grille'],
   ['suivi', 'Suivi des heures', 'Les heures de chaque professeur sur son contrat, sur une page A4']
 ];
+const A3_IMP = ['jours', 'semaine'];
 let imp = null; /* { mode, choix: Set } tant que l'aperçu est ouvert */
 
 const impOuvert = () => !!imp;
@@ -9563,7 +9621,7 @@ const coursImp = a => a.cours.filter(c => pref.cats.has(typeDe(c).cat));
 /** Ce qu'on peut choisir dans le mode : salles, professeurs ou jours (id, nom, nombre de cours imprimés). */
 function choixPossibles(a, mode) {
   const cs = coursImp(a);
-  if (mode === 'jours') return JOURS.map(j => ({ id: j, nom: j, n: cs.filter(c => c.jour === j).length }));
+  if (mode === 'jours' || mode === 'semaine') return JOURS.map(j => ({ id: j, nom: j, n: cs.filter(c => c.jour === j).length }));
   if (mode === 'suivi') return [];
   const ch = mode === 'salles' ? 'salle' : 'prof';
   return listeDe(a, mode).map(e => ({ id: e.id, nom: e.nom || 'Sans nom', n: cs.filter(c => c[ch] === e.id).length, e }));
@@ -9573,7 +9631,7 @@ function ouvrirImpression() {
   const a = an();
   if (!a) return;
   const foc = pref.focus && entitesVue(a).some(e => e.id === pref.focus.id) ? pref.focus : null;
-  const mode = foc ? foc.vue : lirePref('prMode', pref.vue);
+  const mode = foc ? foc.vue : lirePref('prMode', 'semaine');
   imp = { mode, choix: null };
   choisirDefaut(a, foc && foc.id);
   $('#impression').hidden = false;
@@ -9612,12 +9670,12 @@ function peindreImpression() {
       ).join('')
     : '';
   const pages = pagesImpression(a);
-  const a3 = imp.mode === 'jours';
+  const a3 = A3_IMP.includes(imp.mode);
   /* format d'impression : @page suit la mise en page (Edge le reprend dans sa boîte d'impression) */
   let st = $('#prPage');
   if (!st) document.head.append((st = Object.assign(document.createElement('style'), { id: 'prPage' })));
   st.textContent = `@page { size: ${a3 ? 'A3 landscape' : 'A4 portrait'}; margin: 0; }`;
-  $('#prPages').innerHTML = pages.length ? pages.join('') : `<p class="imp-rien">Rien à imprimer : choisis au moins ${imp.mode === 'jours' ? 'un jour' : imp.mode === 'salles' ? 'une salle' : 'un professeur'}.</p>`;
+  $('#prPages').innerHTML = pages.length ? pages.join('') : `<p class="imp-rien">Rien à imprimer : choisis au moins ${A3_IMP.includes(imp.mode) ? 'un jour' : imp.mode === 'salles' ? 'une salle' : 'un professeur'}.</p>`;
   $('#prPages').classList.toggle('a3', a3);
   $('#prNote').textContent = pages.length ? `${pages.length} page${pages.length > 1 ? 's' : ''} ${a3 ? 'A3 à l’italienne' : 'A4'}` : '';
   $('#prImprimer').disabled = !pages.length;
@@ -9629,7 +9687,7 @@ function zoomImpression() {
   if (!imp) return;
   const el = $('#prPages');
   const larg = el.clientWidth - (window.innerWidth <= 700 ? 16 : 48);
-  const mm = imp.mode === 'jours' ? 420 : 210;
+  const mm = A3_IMP.includes(imp.mode) ? 420 : 210;
   el.style.setProperty('--zoom', Math.min(1, larg / (mm * 3.7795)).toFixed(3));
 }
 
@@ -9640,9 +9698,10 @@ function pagesImpression(a) {
   const ordre = choixPossibles(a, imp.mode).filter(x => imp.choix.has(x.id));
   if (imp.mode === 'suivi') return pagesSuivi(a);
   /* une même échelle d'heures pour toutes les pages : on les compare d'un coup d'œil */
-  const pris = cs.filter(c => (imp.mode === 'jours' ? imp.choix.has(c.jour) : imp.choix.has(c[imp.mode === 'salles' ? 'salle' : 'prof'])));
+  const pris = cs.filter(c => (A3_IMP.includes(imp.mode) ? imp.choix.has(c.jour) : imp.choix.has(c[imp.mode === 'salles' ? 'salle' : 'prof'])));
   const ech = echelleImp(pris);
   if (imp.mode === 'jours') return ordre.map(x => pageJour(a, x.id, cs, ech));
+  if (imp.mode === 'semaine') return ordre.length ? [pageSemaine(a, ordre.map(x => x.id), cs, ech)] : [];
   return ordre.map(x => pageEntite(a, imp.mode, x.e, cs, ech));
 }
 
@@ -9763,6 +9822,64 @@ function pageJour(a, jour, cs, ech) {
   return `<section class="page a3">${tetePage(jour, '', droite)}${corps}</section>`;
 }
 
+/** Intitulé abrégé pour la page de la semaine (artefact § 5.9) : le niveau d'un cours de FM (« 1C4 », « Adultes 1C3 »),
+ *  « PCV », « PCI 1 », le groupe d'Éveil (« Moyens ») ; sinon l'intitulé. D'après le type, pas l'intitulé : renommer ne
+ *  change rien. */
+function intituleCourt(c) {
+  const t = c.type || '';
+  if (/^atelier-cham-v/.test(t)) return 'PCV';
+  if (/^atelier-cham-i/.test(t)) return 'PCI';
+  const fixes = { pcv: 'PCV', pci1: 'PCI 1', pci2: 'PCI 2', 'eveil-p': 'Petits', 'eveil-m': 'Moyens', 'eveil-g': 'Grands', 'eveil-i': 'Initiation' };
+  if (fixes[t]) return fixes[t];
+  if (/^fm/.test(t)) {
+    const s = (c.label || '')
+      .replace(/^FM\s+/i, '')
+      .replace(/\bCHAM\s+(primaire|collège|college)\s*/gi, '')
+      .replace(/^CHAM\s+/i, '')
+      .trim();
+    return s || c.label || '';
+  }
+  return c.label || '';
+}
+
+/** Toute la semaine sur une A3 : pour chaque jour coché, une colonne par salle (ou professeur) qui a cours ce jour-là
+ *  (les colonnes vides n'y tiendraient pas), plus « Sans salle » s'il en faut une ; intitulés abrégés. */
+function pageSemaine(a, jours, cs, ech) {
+  const ch = champVue(),
+    autre = ch === 'salle' ? 'prof' : 'salle';
+  const cols = [];
+  for (const j of jours) {
+    const duJour = cs.filter(c => c.jour === j);
+    const vis = new Set(duJour.map(c => c[ch]));
+    let ents = entitesVue(a).filter(e => vis.has(e.id));
+    if (vis.has('')) ents = [...ents, { id: '', nom: ch === 'salle' ? 'Sans salle' : 'Sans prof', orphelins: true }];
+    ents.forEach((e, k) => cols.push({ j, e, d1: k === 0, n: ents.length, L: duJour.filter(c => c[ch] === e.id) }));
+  }
+  const r = reglesImp(ech);
+  const tot = ech.f - ech.d;
+  let h = `<div class="pg-grille semaine" style="--nj:${Math.max(1, cols.length)}"><div class="pg-coin"></div>`;
+  for (const x of cols)
+    if (x.d1) h += `<div class="pg-jour" style="grid-column:span ${x.n}">${x.j}</div>`;
+  for (const x of cols)
+    h += `<div class="pg-col-tete${x.d1 ? ' d1' : ''}${x.e.orphelins ? ' orphelins' : ''}" title="${esc(x.e.nom)}">${esc(x.e.nom || 'Sans nom')}</div>`;
+  h += `<div class="pg-corps">${r.heures}${r.lignes}`;
+  for (const x of cols) {
+    const v = couloirs(x.L);
+    h += `<div class="pg-col${x.d1 ? ' d1' : ''}">${x.L.map(c => {
+      const voie = v.get(c.id);
+      const lane = voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : '';
+      const haut = c.duree * ech.mm;
+      const qui = autre === 'prof' ? (profDe(a, c.prof) || {}).nom || '?' : (salleDe(a, c.salle) || {}).nom || '?';
+      return `<div class="pg-carte mini" style="--c:${couleurCours(a, c)};${lane}top:${(((c.debut - ech.d) / tot) * 100).toFixed(3)}%;height:${((c.duree / tot) * 100).toFixed(3)}%"><b>${esc(intituleCourt(c))}</b>${
+        haut >= 8 ? `<span class="qui${c[autre] ? '' : ' manque'}">${esc(qui)}</span>` : ''
+      }</div>`;
+    }).join('')}</div>`;
+  }
+  h += `</div></div>`;
+  const droite = `<span class="pg-chiffre">${cs.filter(c => jours.includes(c.jour)).length} cours</span><span>${ch === 'salle' ? 'par salle' : 'par professeur'}</span>`;
+  return `<section class="page a3">${tetePage('Toute la semaine', '', droite)}${h}</section>`;
+}
+
 /** Suivi des heures : une ligne par professeur, ses heures par jour ; 32 lignes par page. */
 function pagesSuivi(a) {
   const tout = heuresParProf(a);
@@ -9812,7 +9929,7 @@ function nomImpression() {
   if (imp.mode === 'suivi') return base + ' - suivi des heures';
   const L = choixPossibles(a, imp.mode).filter(x => imp.choix.has(x.id));
   if (L.length === 1) return base + ' - ' + (imp.mode === 'salles' ? 'salle ' : '') + L[0].nom;
-  return base + ' - ' + { salles: 'par salle', profs: 'par professeur', jours: 'par jour' }[imp.mode];
+  return base + ' - ' + { semaine: 'semaine', salles: 'par salle', profs: 'par professeur', jours: 'par jour' }[imp.mode];
 }
 let titreAvant = null;
 addEventListener('beforeprint', () => {
@@ -9854,7 +9971,7 @@ function initImpression() {
   };
   $('#prImprimer').onclick = () => {
     if (!imp) return;
-    socle.imprimer(nomImpression(), imp.mode === 'jours' ? 'a3' : 'a4');
+    socle.imprimer(nomImpression(), A3_IMP.includes(imp.mode) ? 'a3' : 'a4');
   };
   $('#prFermer').onclick = fermerImpression;
   addEventListener('resize', zoomImpression);
@@ -9865,6 +9982,16 @@ function initImpression() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 19:00',
+    v: '0.3.4',
+    t: 'Toute la semaine sur une A3',
+    items: [
+      'L’aperçu d’impression s’ouvre sur « Toute la semaine » : tout l’emploi du temps sur une page A3 à l’italienne, comme dans l’artefact.',
+      'Une colonne par salle (ou par professeur, d’après la vue) qui a cours ce jour-là ; intitulés abrégés (« 1C4 », « PCV », « Moyens ») et, sous chacun, le professeur (ou la salle).',
+      'Décoche un jour pour donner plus de place aux autres.'
+    ]
+  },
   {
     d: '2026-12-15 18:00',
     v: '0.3.3',
