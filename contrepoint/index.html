@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215182437">
+<meta name="officious-page" content="20261215192137">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -2915,6 +2915,122 @@ body.en-liste #liste {
 .pg-table.liste.complet tr.li-c td:nth-child(3) {
   text-align: left;
   width: 22%;
+}
+
+/* cartes par professeur dans la liste (0.6) */
+.li-profs {
+  flex: 1 1 100%;
+}
+.li-cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 0.7rem;
+}
+.li-prof-carte {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  text-align: left;
+  padding: 0.7rem 0.8rem 0.65rem;
+  border: 1px solid var(--filet);
+  border-radius: 9px;
+  background: var(--papier);
+  min-height: 0;
+  font-size: 12.5px;
+  color: var(--encre);
+  cursor: var(--s-cur-pointer);
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out;
+}
+.li-prof-carte:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgb(31 41 51 / 0.1);
+}
+.li-prof-carte.trop {
+  border-color: color-mix(in srgb, var(--rouge) 45%, var(--filet));
+}
+.li-pc-nom {
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-pc-nom .pastille {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  margin-right: 0.45rem;
+  vertical-align: 0.06em;
+}
+.li-pc-n {
+  color: var(--gris);
+  white-space: nowrap;
+}
+.li-pc-h {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--gris);
+  margin-top: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.li-pc-h b {
+  color: var(--encre);
+}
+.li-prof-carte .barre {
+  height: 6px;
+  border-radius: 3px;
+  margin-top: 0.3rem;
+}
+.li-pc-reste {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 0.3rem;
+}
+.li-pc-reste.trop {
+  color: var(--rouge);
+}
+.li-pc-reste.juste {
+  color: var(--gris);
+}
+.li-pc-jours {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--filet);
+  text-align: center;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pale);
+}
+.li-pc-jours span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.li-pc-jours i {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gris);
+}
+.li-pc-jours .plein {
+  color: var(--encre);
+  font-weight: 600;
+}
+.li-pc-jours .indispo,
+.li-pc-jours .indispo i {
+  color: color-mix(in srgb, var(--pale) 45%, transparent);
 }
 </style>
 </head>
@@ -10651,7 +10767,8 @@ function initImpression() {
 }
 /* 09-liste.js : la vue d'ensemble des cours en liste, reprise du panneau Suivi de l'artefact (§ 12.4 « Cours par
    intitulé », et son « Récapitulatif global ») : une ligne par intitulé (nombre de cours, heures), qui se déplie sur
-   ses cours (jour, horaire, professeur, salle). Tri A–Z ou par nombre, « Tout déplier ». Elle prend la place de la
+   ses cours (jour, horaire, professeur, salle). Tri A–Z ou par nombre, « Tout déplier ». Dessous, une carte par
+   professeur (0.6 : nombre de cours, heures, disponible ou dépassement, heures par jour). Elle prend la place de la
    grille (bouton de l'en-tête, L) ; les catégories cochées s'y appliquent ; un cours ouvre sa fiche. Déplié et tri :
    préférences de l'appareil. */
 
@@ -10735,7 +10852,43 @@ function peindreListe(a) {
     trop,
     trop > 0
   )}</div>`;
+  h += cartesProfs(a, cs);
   el.innerHTML = h;
+}
+
+/** Une carte par professeur (artefact, panneau Suivi § 12.1-12.3) : cours, heures placées sur le contrat (avec un
+ *  filtre : la part des catégories cochées en vif, le reste en pâle), disponible ou dépassement (toutes catégories),
+ *  heures par jour (jours où il n'est pas disponible en pâle). Un clic : sa fiche. */
+function cartesProfs(a, cs) {
+  if (!a.profs.length) return '';
+  const filtre = pref.cats.size < CATEGORIES.length;
+  const tout = heuresParProf(a),
+    vu = heuresParProf(a, cs);
+  let h = `<div class="li-bloc li-profs"><div class="li-tete"><div><h2>Professeurs</h2><p class="sous">${
+    filtre ? 'Placées : ' + esc(CATEGORIES.filter(c => pref.cats.has(c.id)).map(c => c.libelle).join(', ')) + ' ; disponible et dépassement : toutes catégories.' : 'Heures placées sur le contrat, et leur répartition dans la semaine.'
+  }</p></div></div><div class="li-cartes">`;
+  for (const p of a.profs) {
+    const t = tout.get(p.id) || 0,
+      v = vu.get(p.id) || 0,
+      k = p.heures || 0;
+    const n = cs.filter(c => c.prof === p.id).length;
+    const ecart = t - k,
+      trop = ecart > 1e-9,
+      juste = Math.abs(ecart) < 1e-9 && k > 0;
+    const pc = x => (k ? Math.min(100, (x / k) * 100) : x ? 100 : 0);
+    const jours = JOURS.map((j, i) => {
+      const hj = cs.filter(c => c.prof === p.id && c.jour === j).reduce((s, c) => s + c.duree / 60, 0);
+      const dispo = !p.jours || p.jours.includes(j);
+      return `<span class="${dispo ? '' : 'indispo'}${hj ? ' plein' : ''}" title="${j}${dispo ? '' : ' : pas disponible'}"><i>${JOURS_ABR[i]}</i>${hj ? duree(hj) : '·'}</span>`;
+    }).join('');
+    h += `<button class="li-prof-carte${trop ? ' trop' : ''}" data-p="${esc(p.id)}" style="--c:${teinte(p, a.profs)}" title="Fiche de ${esc(p.nom)}">
+      <span class="li-pc-nom"><i class="pastille"></i>${esc(p.nom || 'Sans nom')}</span><span class="li-pc-n">${n}${NBSP}cours</span>
+      <span class="li-pc-h"><span>Placées${NBSP}: <b>${duree(filtre ? v : t)}</b>${filtre && Math.abs(t - v) > 1e-9 ? ` · ${duree(t)} en tout` : ''}</span><span>Contrat${NBSP}: <b>${duree(k)}</b></span></span>
+      <span class="barre">${filtre ? `<i class="${trop ? 'trop' : ''}" style="width:${pc(v)}%"></i><i class="vu ${trop ? 'trop' : ''}" style="width:${Math.max(0, pc(t) - pc(v))}%"></i>` : `<i class="${trop ? 'trop' : ''}" style="width:${pc(t)}%"></i>`}</span>
+      <span class="li-pc-reste ${trop ? 'trop' : juste ? 'juste' : ''}">${trop ? `Dépassement${NBSP}: +${NBSP}${duree(ecart)}` : juste ? 'Contrat atteint' : `Disponible${NBSP}: ${duree(-ecart)}`}</span>
+      <span class="li-pc-jours">${jours}</span></button>`;
+  }
+  return h + '</div></div>';
 }
 
 function initListe() {
@@ -10748,6 +10901,8 @@ function initListe() {
       reglerPref('deplies', s);
       return afficher();
     }
+    const pc = e.target.closest('.li-prof-carte');
+    if (pc) return ouvrirPS('profs', pc.dataset.p);
     const u = e.target.closest('.li-un');
     if (u) return ouvrirFiche(u.dataset.id);
     if (e.target.closest('#liTout')) {
@@ -10769,6 +10924,15 @@ function initListe() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 00:15',
+    v: '0.6.13',
+    t: 'Les professeurs dans la liste',
+    items: [
+      'Sous la liste des cours, une carte par professeur, comme dans le Suivi de l’artefact : nombre de cours, heures placées et contrat, disponible ou dépassement, heures de chaque jour (les jours où il n’est pas disponible en pâle).',
+      'Avec un filtre de catégorie, la part de la catégorie et le total ; le disponible et le dépassement comptent toujours tout. Un clic sur une carte ouvre la fiche du professeur.'
+    ]
+  },
   {
     d: '2026-12-15 23:45',
     v: '0.5.12',
