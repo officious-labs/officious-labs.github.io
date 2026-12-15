@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261204113343">
+<meta name="officious-page" content="20261215222446">
 <meta name="officious-appli" content="saison">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -6192,7 +6192,7 @@ function fixeReglage(cleR, val) {
 /* socle/js/11-pont.js : le pont avec le Compagnon Android.
    Contrat : window.Compagnon.request(id, méthode, argument) ; réponse par window.compagnonReply(id, ok, valeur).
    Les erreurs portent un code en tête : connexion:, introuvable:, conflit:, http:, adresse:, reseau:, horsplage:,
-   ecran: (vue invisible de la synchro du matin : méthode qui demande un écran, que la page n'appelle pas ; 1.17). */
+   (1.25 : aussi « OneDrive coupé sur ce téléphone », toujours), ecran: (vue invisible de la synchro du matin : méthode qui demande un écran, que la page n'appelle pas ; 1.17). */
 
 const AND = window.Compagnon || null;
 const TACTILE = !!AND || matchMedia('(pointer: coarse)').matches;
@@ -6228,6 +6228,11 @@ function andCallRaw(m, arg) {
 }
 function andCall(m, arg) {
   const fichierLocal = tel.local && (m === 'read' || m === 'write');
+  /* 1.25 : OneDrive coupé au téléphone, quelle que soit l'heure (ni « envoyer cette fois » ni synchro hors des heures) */
+  if (ONEDRIVE_M.has(m) && !fichierLocal && AND && onedriveCoupe()) {
+    journal('appel refusé : ' + m + ' (OneDrive coupé)');
+    return Promise.reject(new Error('horsplage:' + TEXTE_COUPE));
+  }
   if (ONEDRIVE_M.has(m) && !fichierLocal && AND && !heuresTravail())
     return Promise.reject(new Error('horsplage:' + texteHorsHeures()));
   return andCallRaw(m, arg);
@@ -6367,8 +6372,16 @@ function reglerSynchroLibre(on) {
 /** Vrai seulement dans le Compagnon, avec un fichier de OneDrive : au PC, c'est OneDrive du poste qui synchronise, à
     son rythme ; un fichier du téléphone se lit et s'écrit à toute heure. */
 function horsHeures() {
-  return !!AND && !tel.local && !heuresTravail();
+  return !!AND && !tel.local && (onedriveCoupe() || !heuresTravail());
 }
+/* 1.25 (15/12/2026) : OneDrive coupé au téléphone, décision de François. Le Compagnon ne touche plus jamais à OneDrive
+   (ni appli OneDrive, ni accès direct, ni synchro du matin, ni dépôt de page) : chaque outil s'y comporte comme hors
+   des heures de travail, sans « envoyer cette fois » ni synchro hors des heures. Un fichier du téléphone (tel.local)
+   se lit et s'écrit comme avant. Au PC, rien ne change. window.__onedriveTel : tests seulement (anciens mécanismes). */
+function onedriveCoupe() {
+  return !!AND && !tel.local && !window.__onedriveTel;
+}
+const TEXTE_COUPE = 'OneDrive coupé sur ce téléphone';
 /** Début des prochaines heures de bureau (9 h le prochain jour ouvré, aujourd'hui s'il est plus tôt). */
 function reprise() {
   const now = maintenant(),
@@ -6395,6 +6408,7 @@ function texteReprise() {
   return quand + ' à 9' + NBSP + 'h';
 }
 function texteHorsHeures() {
+  if (onedriveCoupe()) return TEXTE_COUPE;
   const r = jourChome(maintenant());
   return 'Hors des heures de travail' + (r && r !== 'week-end' ? ' (' + r + ')' : '') + ' : envoi ' + texteReprise();
 }
@@ -6685,6 +6699,7 @@ function texteEtat() {
   if (AND) {
     const b = backendTel();
     if (!b) return C.ouvert ? 'Pas encore de fichier · gardé dans l’appli' : 'Aucun fichier choisi';
+    if (onedriveCoupe()) return (C.dirty ? 'Modifications gardées sur le téléphone · ' : '') + TEXTE_COUPE;
     if (horsHeures()) return (C.dirty ? 'Modifications en attente · ' : '') + texteHorsHeures();
     if (C.saveErr) return '⚠ ' + C.saveErr;
     if (libreActif())
@@ -8282,12 +8297,14 @@ async function nouveauTel(modeleNeuf) {
 async function actualiser() {
   if (AND && (await verifierPage(true)) === 'page') return 'page';
   if (horsHeures()) {
-    toast(
-      texteHorsHeures() + (C.dirty ? ' · tes modifications sont gardées sur le téléphone' : ''),
-      'Synchroniser…',
-      demanderEnvoi,
-      7000
-    );
+    if (onedriveCoupe()) toast(TEXTE_COUPE + (C.dirty ? ' · tes modifications sont gardées sur le téléphone' : ''));
+    else
+      toast(
+        texteHorsHeures() + (C.dirty ? ' · tes modifications sont gardées sur le téléphone' : ''),
+        'Synchroniser…',
+        demanderEnvoi,
+        7000
+      );
     etat();
     return 'pause';
   }
@@ -8310,6 +8327,10 @@ async function actualiser() {
 
 /* ---- hors des heures de travail : envoyer cette fois, ou rester synchronisé (1.10) ---- */
 function demanderEnvoi() {
+  if (onedriveCoupe()) {
+    toast(TEXTE_COUPE + '\u00a0: ce que tu notes reste sur le téléphone, sans aller dans le fichier du PC', null, null, 7000);
+    return;
+  }
   const now = maintenant(),
     libre = synchroLibre();
   $s('#s-libre').checked = libre;
@@ -9581,6 +9602,7 @@ async function faireMatin() {
   try {
     if (!AND) throw new Error('pas de Compagnon');
     if (!backendTel()) throw new Error('aucun fichier choisi\u00a0: ouvre l’outil une fois');
+    if (onedriveCoupe()) throw new Error(TEXTE_COUPE);
     if (horsHeures()) {
       const ms = reprise() - maintenant(),
         r = jourChome(maintenant());
@@ -10689,7 +10711,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.24.2',
+  version: '1.25.0',
   demarrer,
   /* fichier */
   modifie,
@@ -19262,6 +19284,15 @@ function initMail() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête (montrées une fois après une mise
    à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-15 23:30',
+    v: '0.101.38',
+    t: 'OneDrive coupé sur le téléphone',
+    items: [
+      'Téléphone\u00a0: l’appli ne se connecte plus jamais à OneDrive (ni lecture, ni envoi, ni synchro du matin). La ligne d’état dit «\u00a0OneDrive coupé sur ce téléphone\u00a0»\u00a0; ce que tu y modifies reste sur le téléphone, sans aller dans le fichier du PC.',
+      'PC\u00a0: rien ne change.'
+    ]
+  },
   {
     d: '2026-12-04 10:00',
     v: '0.100.37',
