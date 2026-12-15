@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215192137">
+<meta name="officious-page" content="20261215193245">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -10556,7 +10556,7 @@ function pageJour(a, jour, cs, ech) {
     .join('');
   corps += `</div></div>`;
   const h = duJour.reduce((s, c) => s + c.duree / 60, 0);
-  const droite = `<span class="pg-chiffre">${duJour.length} cours</span><span>${ch === 'salle' ? 'par salle' : 'par professeur'} · ${duree(h)} de cours</span>`;
+  const droite = `<span class="pg-chiffre">${duJour.length} cours</span><span>${duree(h)} de cours · une colonne par ${ch === 'salle' ? 'salle' : 'professeur'}</span>`;
   return `<section class="page a3">${tetePage(jour, '', droite)}${corps}</section>`;
 }
 
@@ -10606,7 +10606,9 @@ function pageSemaine(a, jours, cs, ech) {
     h += `<div class="pg-col${x.d1 ? ' d1' : ''}">${x.L.map(c => carteImp(a, c, ech, v.get(c.id), autre, !complet)).join('')}</div>`;
   }
   h += `</div></div>`;
-  const droite = `<span class="pg-chiffre">${cs.filter(c => jours.includes(c.jour)).length} cours</span><span>${ch === 'salle' ? 'par salle' : 'par professeur'}</span>`;
+  const pris = cs.filter(c => jours.includes(c.jour));
+  /* « 41 cours » puis, dessous, une phrase complète : « par salle » seul se lisait « 41 cours par salle » */
+  const droite = `<span class="pg-chiffre">${pris.length} cours</span><span>${duree(pris.reduce((s, c) => s + c.duree, 0) / 60)} de cours · une colonne par ${ch === 'salle' ? 'salle' : 'professeur'}</span>`;
   return `<section class="page a3">${tetePage('Toute la semaine', '', droite)}${h}</section>`;
 }
 
@@ -10924,6 +10926,12 @@ function initListe() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 09:30',
+    v: '0.6.14',
+    t: 'En-tête des pages imprimées',
+    items: ['« Toute la semaine » et les pages par jour : sous le nombre de cours, « 95 h de cours · une colonne par salle » (on lisait « 41 cours par salle »).']
+  },
   {
     d: '2026-12-16 00:15',
     v: '0.6.13',
