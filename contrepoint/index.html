@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215225743">
+<meta name="officious-page" content="20261215231609">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -5371,7 +5371,10 @@ async function majLocal() {
   }
 }
 async function choisirTel() {
-  if (!heuresTravail())
+  if (AND && !window.__onedriveTel)
+    /* 1.25.2 : OneDrive coupé au téléphone */
+    toast(TEXTE_COUPE + '\u00a0: un fichier de OneDrive ne sera ni lu ni écrit, choisis un fichier du téléphone', null, null, 6000);
+  else if (!heuresTravail())
     toast(
       'Hors des heures de travail : un fichier du téléphone s’ouvre tout de suite, un fichier OneDrive attendra ' +
         texteReprise(),
@@ -5899,7 +5902,8 @@ function fenetreVersion() {
   const n = noteRecente(),
     prec = versionVue(),
     nonVues = nouveautesNonVues().sort((a, b) => (a.d < b.d ? 1 : -1));
-  if (AND) maj.copie = C.backend !== spBackend ? null : horsHeures() ? 'pause' : copiePrete(maj.depot) ? 'ok' : 'attente';
+  /* 1.25.2 : OneDrive coupé au téléphone : plus de dépôt, la fenêtre le dit (avant : « dépôt aujourd’hui à 9 h ») */
+  if (AND) maj.copie = onedriveCoupe() ? 'coupe' : C.backend !== spBackend ? null : horsHeures() ? 'pause' : copiePrete(maj.depot) ? 'ok' : 'attente';
   else maj.copie = 'pc';
   let d = $s('#s-maj');
   if (!d) {
@@ -5954,6 +5958,7 @@ function peindreCopie() {
       attente: '◌ Copie pour le PC\u00a0: dépôt dans OneDrive…',
       ok: '✓ Déposée dans OneDrive pour le PC' + avec,
       pause: 'Copie pour le PC\u00a0: dépôt ' + texteReprise(),
+      coupe: 'Copie pour le PC\u00a0: aucun dépôt, OneDrive coupé sur ce téléphone',
       pc: '✓ Arrivée au PC par OneDrive'
     }[maj.copie] || '';
   c.classList.toggle('ok', maj.copie === 'ok' || maj.copie === 'pc');
@@ -7850,7 +7855,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.25.1',
+  version: '1.25.2',
   demarrer,
   /* fichier */
   modifie,
@@ -7988,6 +7993,7 @@ return {
     tamponDe,
     monTampon,
     deposerPage,
+    fenetreVersion,
     facadeHtml,
     lireFacade,
     poserFacade,
@@ -10962,6 +10968,12 @@ function initListe() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 10:15',
+    v: '0.7.17',
+    t: 'OneDrive coupé : plus de promesse de dépôt',
+    items: ['Téléphone\u00a0: la fenêtre des nouvelles versions ne promet plus «\u00a0dépôt aujourd’hui à 9\u00a0h\u00a0» pour la copie du PC\u00a0; elle dit «\u00a0aucun dépôt, OneDrive coupé sur ce téléphone\u00a0».']
+  },
   {
     d: '2026-12-16 10:00',
     v: '0.7.16',
