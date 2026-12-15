@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215225735">
+<meta name="officious-page" content="20261215231601">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -10624,7 +10624,10 @@ async function majLocal() {
   }
 }
 async function choisirTel() {
-  if (!heuresTravail())
+  if (AND && !window.__onedriveTel)
+    /* 1.25.2 : OneDrive coupé au téléphone */
+    toast(TEXTE_COUPE + '\u00a0: un fichier de OneDrive ne sera ni lu ni écrit, choisis un fichier du téléphone', null, null, 6000);
+  else if (!heuresTravail())
     toast(
       'Hors des heures de travail : un fichier du téléphone s’ouvre tout de suite, un fichier OneDrive attendra ' +
         texteReprise(),
@@ -11152,7 +11155,8 @@ function fenetreVersion() {
   const n = noteRecente(),
     prec = versionVue(),
     nonVues = nouveautesNonVues().sort((a, b) => (a.d < b.d ? 1 : -1));
-  if (AND) maj.copie = C.backend !== spBackend ? null : horsHeures() ? 'pause' : copiePrete(maj.depot) ? 'ok' : 'attente';
+  /* 1.25.2 : OneDrive coupé au téléphone : plus de dépôt, la fenêtre le dit (avant : « dépôt aujourd’hui à 9 h ») */
+  if (AND) maj.copie = onedriveCoupe() ? 'coupe' : C.backend !== spBackend ? null : horsHeures() ? 'pause' : copiePrete(maj.depot) ? 'ok' : 'attente';
   else maj.copie = 'pc';
   let d = $s('#s-maj');
   if (!d) {
@@ -11207,6 +11211,7 @@ function peindreCopie() {
       attente: '◌ Copie pour le PC\u00a0: dépôt dans OneDrive…',
       ok: '✓ Déposée dans OneDrive pour le PC' + avec,
       pause: 'Copie pour le PC\u00a0: dépôt ' + texteReprise(),
+      coupe: 'Copie pour le PC\u00a0: aucun dépôt, OneDrive coupé sur ce téléphone',
       pc: '✓ Arrivée au PC par OneDrive'
     }[maj.copie] || '';
   c.classList.toggle('ok', maj.copie === 'ok' || maj.copie === 'pc');
@@ -13103,7 +13108,7 @@ function poserFacade(page, f) {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.25.1',
+  version: '1.25.2',
   demarrer,
   /* fichier */
   modifie,
@@ -13241,6 +13246,7 @@ return {
     tamponDe,
     monTampon,
     deposerPage,
+    fenetreVersion,
     facadeHtml,
     lireFacade,
     poserFacade,
@@ -22356,7 +22362,7 @@ function mInfo() {
       (libre
         ? 'Synchronisé hors des heures, jusqu’à ' + socle.texteReprise()
         : dirty && offHours()
-          ? 'Modifications gardées sur le téléphone · envoi ' + nextWorkTxt()
+          ? 'Modifications gardées sur le téléphone · ' + (socle.onedriveCoupe ? 'OneDrive coupé' : 'envoi ' + nextWorkTxt())
           : '');
     return;
   }
@@ -23076,6 +23082,13 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 00:20',
+    type: 'web',
+    v: '3.37.52',
+    t: 'OneDrive coupé : plus de promesse de dépôt',
+    items: ['Téléphone\u00a0: la fenêtre des nouvelles versions ne promet plus «\u00a0dépôt aujourd’hui à 9\u00a0h\u00a0» pour la copie du PC\u00a0; elle dit «\u00a0aucun dépôt, OneDrive coupé sur ce téléphone\u00a0».', 'Téléphone\u00a0: une pièce jointe ajoutée reste sur le téléphone, sans annoncer d’envoi dans OneDrive.']
+  },
   {
     d: '2026-12-15 23:59',
     type: 'web',
@@ -24833,6 +24846,8 @@ function openNews() {
     ); /* au PC, la vue téléphone qui la contient est masquée : la fenêtre restait invisible et bloquait tout */
   if (!dlg.open) dlg.showModal();
 }
+/* socle 1.25 : OneDrive coupé au téléphone, plus de dépôt de la page (avant : « dépôt aujourd’hui à 9 h ») */
+const COPIE_COUPEE = 'Copie pour le PC\u00a0: aucun dépôt, OneDrive coupé sur ce téléphone';
 /* ---------- archives annuelles ----------
    Les tâches faites une année Y quittent le fichier de travail le 1er janvier Y+2 pour Archives/taches-Y.md, à côté
    de lui (même format que l'historique) ; une fois le fichier de travail passé au PDF (3.20), pour
@@ -25019,7 +25034,7 @@ function vcRender() {
   const cp = {
     wait: '◌ Copie pour le PC\u00a0: dépôt dans OneDrive…',
     ok: '✓ Déposée dans OneDrive pour le PC' + (vc.autres && vc.autres.length ? ', avec ' + vc.autres.join(' et ') : ''),
-    pause: 'Copie pour le PC\u00a0: dépôt ' + nextWorkTxt()
+    pause: socle.onedriveCoupe ? COPIE_COUPEE : 'Copie pour le PC\u00a0: dépôt ' + nextWorkTxt()
   }[vc.copy];
   if (cp) {
     const d = el('vcc' + (vc.copy === 'ok' ? ' ok' : vc.copy === 'pause' ? ' pause' : ''), cp, 'div');
@@ -25140,7 +25155,7 @@ function vmRender() {
   const cp = {
     wait: '◌ Copie pour le PC\u00a0: dépôt dans OneDrive…',
     ok: '✓ Déposée dans OneDrive pour le PC' + (vc.autres && vc.autres.length ? ', avec ' + vc.autres.join(' et ') : ''),
-    pause: 'Copie pour le PC\u00a0: dépôt ' + nextWorkTxt(),
+    pause: socle.onedriveCoupe ? COPIE_COUPEE : 'Copie pour le PC\u00a0: dépôt ' + nextWorkTxt(),
     pc: '✓ Arrivée au PC par OneDrive'
   }[vc.copy];
   const ft = el('div', 'vmf');
@@ -27769,7 +27784,7 @@ async function mAttSave(joinId, noteId) {
   }
   pjQueue(q => q.push({ key, rel, id: tid }));
   if (offHours()) {
-    toast(what + '\u00a0; il partira dans OneDrive ' + nextWorkTxt(), 5000);
+    toast(what + (socle.onedriveCoupe ? '\u00a0; il reste sur le téléphone (OneDrive coupé)' : '\u00a0; il partira dans OneDrive ' + nextWorkTxt()), 5000);
     return;
   }
   toast(what + '\u00a0; envoi dans OneDrive…');
