@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261214183056">
+<meta name="officious-page" content="20261215143319">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -1828,6 +1828,9 @@ dialog textarea {
 .pied .espace {
   flex: 1;
 }
+.pied button {
+  white-space: nowrap;
+}
 dialog .aide {
   color: var(--gris);
   font-size: 13px;
@@ -1902,7 +1905,9 @@ dialog textarea {
   }
   /* au pouce : Annuler et Enregistrer d'abord, sur toute la largeur ; Supprimer et Dupliquer dessous */
   .pied #fAnnuler,
-  .pied #fOk {
+  .pied #fOk,
+  .pied #psAnnuler,
+  .pied #psOk {
     order: -1;
     flex: 1 1 40%;
     min-height: 42px;
@@ -1922,6 +1927,197 @@ dialog textarea {
 #fFin {
   white-space: nowrap;
 }
+
+/* ---- professeurs et salles (0.2) ---- */
+dialog.feuille.large {
+  width: min(36rem, calc(100vw - 2rem));
+}
+dialog.feuille.petite {
+  width: min(24rem, calc(100vw - 2rem));
+}
+dialog.feuille h2 .aide {
+  font: 500 13px/1 Inter, sans-serif;
+  color: var(--gris);
+  margin-left: auto;
+}
+#eqOnglets {
+  margin-bottom: 0.4rem;
+}
+#eqAide {
+  margin: 0.2rem 0 0.6rem;
+}
+.eq-liste {
+  max-height: min(60vh, 34rem);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px;
+  margin: 0 -2px;
+}
+.eq-ligne {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--papier);
+  transition: transform 0.15s ease-out;
+}
+.eq-ligne.levee {
+  transition: none;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  transform-origin: center;
+}
+.eq-ligne.eclat {
+  animation: eclat 0.45s ease-out;
+}
+.poignee {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  flex: none;
+  color: var(--pale);
+  font-size: 15px;
+  cursor: var(--s-cur-grab);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 6px;
+}
+.poignee:hover {
+  background: var(--survol);
+  color: var(--encre);
+}
+.eq-ligne.levee .poignee {
+  cursor: var(--s-cur-grabbing);
+}
+.eq-ouvrir {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 9.5em;
+  gap: 0 0.6rem;
+  align-items: center;
+  text-align: left;
+  border-color: var(--filet2);
+  padding: 0.45rem 0.7rem;
+  min-height: 38px;
+}
+.eq-ouvrir .pastille {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.eq-ouvrir b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eq-ouvrir span:not(.pastille) {
+  color: var(--gris);
+  font-size: 12.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.eq-ouvrir .h.trop {
+  color: var(--rouge);
+  font-weight: 600;
+}
+.eq-ouvrir .h.juste {
+  color: var(--accent);
+  font-weight: 600;
+}
+#fichePS.salle .prof-seul {
+  display: none;
+}
+#psContrat {
+  width: 6rem;
+}
+#psContrat.faux {
+  border-color: var(--rouge);
+}
+#psBilan {
+  margin: 0;
+}
+.couleurs {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.couleurs button {
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--c);
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 2px var(--papier);
+}
+.couleurs button[aria-pressed='true'] {
+  border-color: var(--encre);
+}
+.couleurs button.implicite {
+  border: 2px dashed var(--gris);
+}
+.couleurs button.auto {
+  grid-column: span 3;
+  aspect-ratio: auto;
+  background: var(--papier);
+  border: 1px solid var(--filet);
+  box-shadow: none;
+  font-size: 12px;
+  color: var(--gris);
+}
+.couleurs button.auto[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+/* crayon d'un en-tête de colonne : la fiche, au survol (le th est déjà « sticky », donc positionné) */
+.l-ent th .crayon {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--papier);
+  color: var(--gris);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.l-ent th:hover .crayon,
+.l-ent th .crayon:focus-visible {
+  opacity: 1;
+}
+.l-ent th .crayon:hover {
+  color: var(--accent);
+  background: var(--survol);
+}
+.l-ent th .crayon svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 700px) {
+  .eq-ouvrir {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .eq-ouvrir span:last-child {
+    grid-column: 2 / -1;
+  }
+  .couleurs {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
 </style>
 </head>
 <body>
@@ -1930,6 +2126,7 @@ dialog textarea {
   <symbol id="i-annuler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-retablir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-suivi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M4 12h13M4 18h6"/><path d="M20 4v16" opacity=".5"/></symbol>
+  <symbol id="i-crayon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-verrou" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 </svg>
 <header id="tete">
@@ -1938,9 +2135,9 @@ dialog textarea {
   <span id="etat" title="Fichier et enregistrement"></span>
   <span class="seg" id="vue" role="group" aria-label="Colonnes"><button data-v="salles" aria-pressed="true">Salles</button><button data-v="profs" aria-pressed="false">Profs</button></span>
   <span class="puces" id="cats" role="group" aria-label="Catégories"></span>
-  <button id="bAttr" hidden title="Cours sans professeur ou sans salle : un clic pour aller au suivant"></button>
+  <button id="bAttr" hidden title="Cours sans professeur ou sans salle : un clic pour aller au suivant"></button>
   <span class="droite">
-    <span class="seg pc-seul" id="coul" role="group" aria-label="Couleur des cartes" title="Couleur des cartes : par type de cours ou par professeur"><button data-v="type" aria-pressed="true">Type</button><button data-v="prof" aria-pressed="false">Prof</button></span>
+    <span class="seg pc-seul" id="coul" role="group" aria-label="Couleur des cartes" title="Couleur des cartes : par type de cours ou par professeur"><button data-v="type" aria-pressed="true">Type</button><button data-v="prof" aria-pressed="false">Prof</button></span>
     <button id="bAnnuler" class="icone" title="Annuler (Ctrl+Z)" aria-label="Annuler"><svg aria-hidden="true"><use href="#i-annuler"/></svg></button>
     <button id="bRetablir" class="icone pc-seul" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg aria-hidden="true"><use href="#i-retablir"/></svg></button>
     <button id="bSuivi" class="icone" title="Suivi des heures (S)" aria-label="Suivi des heures" aria-pressed="true"><svg aria-hidden="true"><use href="#i-suivi"/></svg></button>
@@ -1948,6 +2145,9 @@ dialog textarea {
   </span>
   <div id="menu" class="menu" role="menu" hidden>
     <button data-act="nouveau-cours" role="menuitem">Nouveau cours <kbd class="pc-seul">N</kbd></button>
+    <button data-act="equipe" role="menuitem">Professeurs et salles… <kbd class="pc-seul">P</kbd></button>
+    <button data-act="vides" role="menuitemcheckbox" aria-checked="false">Masquer les colonnes sans cours</button>
+    <button data-act="annees" role="menuitem">Années…</button>
     <button data-act="importer" role="menuitem">Reprendre les données de l’artefact…</button>
     <hr>
     <button data-act="ouvrir" role="menuitem">Ouvrir un fichier…</button>
@@ -1969,7 +2169,7 @@ dialog textarea {
 </header>
 <main id="principal">
   <div id="grille" tabindex="-1"></div>
-  <div class="zoom pc-seul" id="zoom"><span class="axe" title="Hauteur de la grille (Ctrl + molette)">↕</span><button id="zVmoins" aria-label="Moins haut">−</button><span id="zV" class="pc" title="Hauteur : revenir à 100 %">100 %</span><button id="zVplus" aria-label="Plus haut">+</button><span class="axe sep" title="Largeur des colonnes (Ctrl + Maj + molette)">↔</span><button id="zHmoins" aria-label="Plus étroit">−</button><span id="zH" class="pc" title="Largeur : revenir à 100 %">100 %</span><button id="zHplus" aria-label="Plus large">+</button></div>
+  <div class="zoom pc-seul" id="zoom"><span class="axe" title="Hauteur de la grille (Ctrl + molette)">↕</span><button id="zVmoins" aria-label="Moins haut">−</button><span id="zV" class="pc" title="Hauteur : revenir à 100 %">100 %</span><button id="zVplus" aria-label="Plus haut">+</button><span class="axe sep" title="Largeur des colonnes (Ctrl + Maj + molette)">↔</span><button id="zHmoins" aria-label="Plus étroit">−</button><span id="zH" class="pc" title="Largeur : revenir à 100 %">100 %</span><button id="zHplus" aria-label="Plus large">+</button></div>
   <aside id="suivi" aria-label="Suivi des heures"></aside>
   <div id="vide" hidden>
     <h2>Emploi du temps FM</h2>
@@ -1979,7 +2179,7 @@ dialog textarea {
 </main>
 <div id="bulle" hidden></div>
 
-<!-- fiche d'un cours : création et modification -->
+<!-- fiche d'un cours : création et modification -->
 <dialog id="fiche" class="feuille" aria-label="Cours">
   <h2><span class="pastille" id="fPastille"></span><span id="fTitre">Cours</span></h2>
   <div class="champs">
@@ -1987,7 +2187,7 @@ dialog textarea {
     <label for="fType">Type</label><select id="fType"></select>
     <label>Jour</label><div class="jours" id="fJours"></div>
     <label for="fDebut">Horaire</label>
-    <div class="rangee"><input id="fDebut" class="heure" inputmode="numeric" autocomplete="off" spellcheck="false" title="13:35, 13h35 ou 1335 ; flèches : ± 5 min (Maj : ± 15)"><span>pendant</span><select id="fDuree"></select><span id="fFin" class="aide"></span></div>
+    <div class="rangee"><input id="fDebut" class="heure" inputmode="numeric" autocomplete="off" spellcheck="false" title="13:35, 13h35 ou 1335 ; flèches : ± 5 min (Maj : ± 15)"><span>pendant</span><select id="fDuree"></select><span id="fFin" class="aide"></span></div>
     <label for="fProf">Professeur</label><select id="fProf"></select>
     <p class="avert" id="fProfAvert" hidden></p>
     <label for="fSalle">Salle</label><select id="fSalle"></select>
@@ -2003,6 +2203,46 @@ dialog textarea {
   </div>
 </dialog>
 
+
+<!-- fiche d'un professeur ou d'une salle -->
+<!-- avant la fenêtre : le retour d’Android ferme la première ouverte dans l’ordre du document -->
+<dialog id="fichePS" class="feuille" aria-label="Professeur ou salle">
+  <h2><span class="pastille" id="psPastille"></span><span id="psTitre"></span></h2>
+  <div class="champs">
+    <label for="psNom">Nom</label><input id="psNom" autocomplete="off" spellcheck="false">
+    <p class="avert" id="psNomAvert" hidden></p>
+    <label for="psContrat" class="prof-seul">Contrat</label>
+    <div class="rangee prof-seul"><input id="psContrat" class="heure" autocomplete="off" spellcheck="false" placeholder="18 h" title="18, 18h30, 18:30 ou 18,5 ; flèches : ± 15 min"><span class="aide">par semaine</span></div>
+    <label>Jours</label><div class="jours" id="psJours"></div>
+    <label class="prof-seul">Couleur</label><div class="couleurs prof-seul" id="psCouleurs"></div>
+    <span></span><p class="aide" id="psBilan"></p>
+  </div>
+  <div class="pied">
+    <button id="psSupprimer" class="danger">Supprimer</button>
+    <button id="psVoir">Voir ses cours</button>
+    <span class="espace"></span>
+    <button id="psAnnuler">Annuler</button>
+    <button id="psOk" class="primaire">Enregistrer</button>
+  </div>
+</dialog>
+
+<!-- professeurs et salles de l'année affichée -->
+<dialog id="equipe" class="feuille large" aria-label="Professeurs et salles">
+  <h2><span>Professeurs et salles</span><span class="aide" id="eqAnnee"></span></h2>
+  <span class="seg" id="eqOnglets" role="group" aria-label="Liste"><button data-v="profs" aria-pressed="true">Professeurs</button><button data-v="salles" aria-pressed="false">Salles</button></span>
+  <p class="aide" id="eqAide"></p>
+  <div id="eqListe" class="eq-liste" role="list"></div>
+  <div class="pied"><button id="eqAjouter">Ajouter un professeur</button><span class="espace"></span><button id="eqFermer" class="primaire">Fermer</button></div>
+</dialog>
+
+<!-- nom d'une année -->
+<dialog id="nomAn" class="feuille petite" aria-label="Nom de l’année">
+  <h2 id="naTitre">Nouvelle année</h2>
+  <p class="aide" id="naAide"></p>
+  <div class="champs"><label for="naNom">Nom</label><input id="naNom" autocomplete="off" spellcheck="false" placeholder="2027-2028"></div>
+  <div class="pied"><span class="espace"></span><button id="naAnnuler">Annuler</button><button id="naOk" class="primaire">Créer</button></div>
+</dialog>
+
 <!-- années -->
 <dialog id="annees" class="feuille" aria-label="Années">
   <h2>Années</h2>
@@ -2013,7 +2253,7 @@ dialog textarea {
 <!-- reprise du JSON de l'artefact -->
 <dialog id="import" class="feuille" aria-label="Reprendre les données de l’artefact">
   <h2>Reprendre les données de l’artefact</h2>
-  <p class="aide">Dans l’artefact « EDT Conservatoire », ⬇ Exporter, puis « Copier » ; colle ici. Ou choisis le fichier .json enregistré.</p>
+  <p class="aide">Dans l’artefact « EDT Conservatoire », ⬇ Exporter, puis « Copier » ; colle ici. Ou choisis le fichier .json enregistré.</p>
   <textarea id="impTexte" spellcheck="false" placeholder="{&quot;formatVersion&quot;: 3, &quot;years&quot;: […]}"></textarea>
   <p class="aide" id="impApercu"></p>
   <div class="pied"><label class="pc-seul"><input type="file" id="impFichier" accept=".json,application/json" hidden><button id="impChoisir" type="button">Choisir un fichier…</button></label><span class="espace"></span><button id="impAnnuler">Annuler</button><button id="impOk" class="primaire" disabled>Reprendre</button></div>
@@ -2022,15 +2262,17 @@ dialog textarea {
 <dialog id="aide" class="feuille" aria-label="Aide">
   <h2>Aide</h2>
   <dl>
-    <dt>Glisser une carte</dt><dd>Déplace le cours (par quart d’heure ; Maj : par 5 minutes ; Alt : garde l’horaire).</dd>
+    <dt>Glisser une carte</dt><dd>Déplace le cours (par quart d’heure ; Maj : par 5 minutes ; Alt : garde l’horaire).</dd>
     <dt>Clic sur une carte</dt><dd>Ouvre sa fiche.</dd>
     <dt>Clic dans une case vide</dt><dd>Crée un cours à cet endroit.</dd>
     <dt>Glisser le fond</dt><dd>Fait défiler la grille.</dd>
-    <dt>Clic sur un nom (suivi)</dt><dd>N’affiche que ce professeur ; un 2e clic revient à tous.</dd>
+    <dt>Clic sur un nom (suivi)</dt><dd>N’affiche que ce professeur ; un 2e clic revient à tous.</dd>
     <dt>Ctrl+Z, Ctrl+Y</dt><dd>Annuler, rétablir.</dd>
     <dt>N</dt><dd>Nouveau cours.</dd>
+    <dt>P</dt><dd>Professeurs et salles.</dd>
+    <dt>Clic droit sur un nom</dt><dd>(en-tête de colonne ou suivi) Ouvre la fiche du professeur ou de la salle.</dd>
     <dt>S</dt><dd>Suivi des heures.</dd>
-    <dt>Ctrl + molette</dt><dd>Hauteur de la grille ; avec Maj : largeur des colonnes.</dd>
+    <dt>Ctrl + molette</dt><dd>Hauteur de la grille ; avec Maj : largeur des colonnes.</dd>
   </dl>
   <div class="pied"><span class="espace"></span><button class="primaire" id="aideFermer">Fermer</button></div>
 </dialog>
@@ -6902,6 +7144,15 @@ const sansAccents = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''
 const uid = () => Math.random().toString(36).slice(2, 9);
 const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const clone = x => JSON.parse(JSON.stringify(x));
+
+/** Les six boutons de jours d'une fiche : créés une fois, puis seulement cochés ou non. Les recréer à chaque mise à
+ *  jour perdait le clic quand un champ quitté juste avant (horaire, contrat) redessinait la fiche entre l'appui et le
+ *  relâchement. */
+function boutonsJours(el, actif) {
+  if (el.children.length !== JOURS.length)
+    el.innerHTML = JOURS.map((j, i) => `<button type="button" data-j="${j}" title="${j}">${JOURS_ABR[i]}</button>`).join('');
+  for (const b of el.children) b.setAttribute('aria-pressed', String(!!actif(b.dataset.j)));
+}
 /* 02-modele.js : le fichier de données (texte, rangé dans le PDF discret), sa lecture, son écriture, la fusion à trois
    voies, et l'import du JSON de l'artefact « EDT Conservatoire ».
 
@@ -7319,7 +7570,23 @@ function heuresParProf(an, cours) {
 const AND = socle.AND,
   TACTILE = socle.TACTILE,
   hasFS = socle.hasFS,
-  toast = (...a) => socle.toast(...a);
+  toast = (...a) => {
+    /* une fenêtre ouverte passe au-dessus de tout (couche supérieure du navigateur) : le message y est rangé, sinon
+       son bouton (« Annuler ») serait visible mais impossible à toucher */
+    const t = document.getElementById('s-toast'),
+      d = [...document.querySelectorAll('dialog[open]')].pop();
+    if (t && t.parentNode !== (d || document.body)) (d || document.body).append(t);
+    socle.toast(...a);
+  };
+/* la fenêtre qui gardait le message se ferme : il revient dans la page */
+document.addEventListener(
+  'close',
+  e => {
+    const t = document.getElementById('s-toast');
+    if (t && e.target.contains(t)) document.body.append(t);
+  },
+  true
+);
 
 let doc = { titre: 'Emploi du temps FM', annees: [], reglages: [] };
 
@@ -7385,7 +7652,7 @@ function restaurer(t, mot) {
   if (s.annee && s.annee !== avant) reglerPref('annee', s.annee);
   changed();
   const a = an();
-  toast(mot + (a && s.annee !== avant ? ' : retour à ' + a.label : ''));
+  toast(mot + (a && s.annee !== avant ? ' : retour à ' + a.label : ''));
 }
 function annuler() {
   if (!pileA.length) return toast('Rien à annuler');
@@ -7515,6 +7782,9 @@ function afficher() {
   grille(a);
   suivi(a);
   boutonsAnnuler();
+  /* les listes ouvertes suivent (annulation, fichier relu) */
+  if ($('#equipe').open) peindreEquipe();
+  if ($('#annees').open) ouvrirAnnees();
 }
 
 function enteteVide() {
@@ -7534,7 +7804,7 @@ function entete(a) {
   for (const x of $('#vue').children) x.setAttribute('aria-pressed', String(x.dataset.v === pref.vue));
   for (const x of $('#coul').children) x.setAttribute('aria-pressed', String(x.dataset.v === pref.coul));
   $('#cats').innerHTML = CATEGORIES.map(
-    c => `<button class="puce" data-v="${c.id}" aria-pressed="${pref.cats.has(c.id)}" title="Afficher ou masquer : ${c.libelle} (clic droit : seulement celle-ci)"><i style="background:${c.couleur}"></i>${c.libelle}</button>`
+    c => `<button class="puce" data-v="${c.id}" aria-pressed="${pref.cats.has(c.id)}" title="Afficher ou masquer : ${c.libelle} (clic droit : seulement celle-ci)"><i style="background:${c.couleur}"></i>${c.libelle}</button>`
   ).join('');
   const sans = a.cours.filter(c => !c.prof || !c.salle);
   const at = $('#bAttr');
@@ -7570,11 +7840,11 @@ function grille(a) {
     x.ents.forEach((e, k) => {
       const indispo = e.jours && !e.jours.includes(x.jour);
       if (e.orphelins) {
-        h += `<th class="orphelins${k ? '' : ' d1'}" data-e="" title="Cours à qui il manque ${pref.vue === 'salles' ? 'une salle' : 'un professeur'} : glisse-les dans une colonne">${esc(e.nom)}</th>`;
+        h += `<th class="orphelins${k ? '' : ' d1'}" data-e="" title="Cours à qui il manque ${pref.vue === 'salles' ? 'une salle' : 'un professeur'} : glisse-les dans une colonne">${esc(e.nom)}</th>`;
         return;
       }
       const pastille = pref.vue === 'profs' && !e.orphelins ? `<span class="pastille" style="--c:${teinte(e, a.profs)}"></span>` : '';
-      h += `<th class="${k ? '' : 'd1'}${foc ? ' focus' : ''}${indispo ? ' indispo' : ''}" data-e="${esc(e.id)}" title="${esc(nom(e))}${indispo ? ' : pas disponible le ' + x.jour.toLowerCase() : ''} (clic : n’afficher que cette colonne)">${pastille}${esc(nom(e))}</th>`;
+      h += `<th class="${k ? '' : 'd1'}${foc ? ' focus' : ''}${indispo ? ' indispo' : ''}" data-e="${esc(e.id)}" title="${esc(nom(e))}${indispo ? ' : pas disponible le ' + x.jour.toLowerCase() : ''} (clic : n’afficher que cette colonne ; clic droit : sa fiche)">${pastille}${esc(nom(e))}<button class="crayon pc-seul" data-ps="${esc(e.id)}" tabindex="-1" title="Fiche de ${esc(nom(e))}" aria-label="Fiche de ${esc(nom(e))}"><svg aria-hidden="true"><use href="#i-crayon"/></svg></button></th>`;
     });
   }
   h += `</tr></thead><tbody><tr>`;
@@ -7644,7 +7914,7 @@ function carte(a, c, conflits, voie) {
   if (haut < 34) cls.push('courte');
   const titre = [c.label + ', ' + c.jour.toLowerCase() + ' ' + plage(c.debut, c.duree), autre];
   if (cf.length) titre.push('Conflit de ' + cf.map(k => (k === 'salle' ? 'salle' : 'professeur')).join(' et de '));
-  if (ind.length) titre.push((ind.includes('prof') ? (profDe(a, c.prof) || {}).nom : (salleDe(a, c.salle) || {}).nom) + ' : pas disponible ce jour-là');
+  if (ind.length) titre.push((ind.includes('prof') ? (profDe(a, c.prof) || {}).nom : (salleDe(a, c.salle) || {}).nom) + ' : pas disponible ce jour-là');
   if (c.verrou) titre.push('Verrouillé');
   return (
     `<div class="${cls.join(' ')}" data-id="${esc(c.id)}" tabindex="0" style="--c:${couleurCours(a, c)};${voie && voie[1] > 1 ? `--k:${voie[0]};--n:${voie[1]};` : ''}top:${((c.debut - DEBUT) / PAS) * echelle.px + 1}px;height:${Math.max(4, haut)}px" title="${esc(titre.join('\n'))}">` +
@@ -7670,7 +7940,7 @@ function suivi(a) {
       a.cours.filter(c => pref.cats.has(typeDe(c).cat))
     );
   const fp = pref.focus && pref.focus.vue === 'profs' ? pref.focus.id : null;
-  let h = `<h2>Suivi des heures</h2><p class="sous">${filtre ? 'En vif : ' + CATEGORIES.filter(c => pref.cats.has(c.id)).map(c => c.libelle).join(', ') + ' ; en pâle : tout.' : 'Heures placées sur le contrat de chaque professeur.'}</p>`;
+  let h = `<h2>Suivi des heures</h2><p class="sous">${filtre ? 'En vif : ' + CATEGORIES.filter(c => pref.cats.has(c.id)).map(c => c.libelle).join(', ') + ' ; en pâle : tout.' : 'Heures placées sur le contrat de chaque professeur.'}</p>`;
   for (const p of a.profs) {
     const t = tout.get(p.id) || 0,
       v = vu.get(p.id) || 0,
@@ -7678,7 +7948,7 @@ function suivi(a) {
     const trop = t > k + 1e-9,
       juste = Math.abs(t - k) < 1e-9 && k > 0;
     const pc = x => (k ? Math.min(100, (x / k) * 100) : x ? 100 : 0);
-    h += `<button class="ligne${fp === p.id ? ' focus' : ''}" data-p="${esc(p.id)}" style="--c:${teinte(p, a.profs)}" title="${esc(p.nom)} : ${duree(t)} placées sur ${duree(k)}${trop ? ', dépassement de ' + duree(t - k) : ''} (clic : n’afficher que ses cours)">
+    h += `<button class="ligne${fp === p.id ? ' focus' : ''}" data-p="${esc(p.id)}" style="--c:${teinte(p, a.profs)}" title="${esc(p.nom)} : ${duree(t)} placées sur ${duree(k)}${trop ? ', dépassement de ' + duree(t - k) : ''} (clic : n’afficher que ses cours ; clic droit : sa fiche)">
       <span class="pastille"></span><span>${esc(p.nom)}</span><span class="h${trop ? ' trop' : juste ? ' juste' : ''}">${filtre ? duree(v) + ' · ' : ''}${duree(t)}${NBSP}/${NBSP}${duree(k)}</span>
       <span class="barre">${filtre ? `<i class="${trop ? 'trop' : ''}" style="width:${pc(v)}%"></i><i class="vu ${trop ? 'trop' : ''}" style="width:${Math.max(0, pc(t) - pc(v))}%"></i>` : `<i class="${trop ? 'trop' : ''}" style="width:${pc(t)}%"></i>`}</span></button>`;
   }
@@ -7768,7 +8038,7 @@ function commencerGlisser(el, x, y) {
   const c = coursDe(el.dataset.id);
   if (!c) return;
   if (c.verrou) {
-    toast('Cours verrouillé : ouvre sa fiche pour le déverrouiller avant de le déplacer.');
+    toast('Cours verrouillé : ouvre sa fiche pour le déverrouiller avant de le déplacer.');
     return;
   }
   const r = el.getBoundingClientRect();
@@ -7824,7 +8094,7 @@ function finirGlisser(annule) {
   setTimeout(() => (vientDeGlisser = false), 0);
   const k = g.cible;
   if (annule || !k) return;
-  if (k.bloque) return toast('Aucun créneau libre dans cette colonne : le cours reste à sa place.');
+  if (k.bloque) return toast('Aucun créneau libre dans cette colonne : le cours reste à sa place.');
   if (k.echange) return proposerEchange(g.id, k);
   deplacer(g.id, k.jour, k.ent, k.debut);
 }
@@ -8031,8 +8301,17 @@ function initGlisser() {
 
   /* en-tête de colonne : n'afficher que cette salle ou ce professeur (un 2e clic revient à tous) */
   g.addEventListener('click', ev => {
+    const cr = ev.target.closest('.crayon[data-ps]');
+    if (cr) return ouvrirPS(pref.vue, cr.dataset.ps);
     const th = ev.target.closest('.l-ent th[data-e]');
     if (th && th.dataset.e) basculerFocus(pref.vue, th.dataset.e);
+  });
+  /* clic droit sur un en-tête de colonne : la fiche de la salle ou du professeur */
+  g.addEventListener('contextmenu', ev => {
+    const th = ev.target.closest('.l-ent th[data-e]');
+    if (!th || !th.dataset.e) return;
+    ev.preventDefault();
+    ouvrirPS(pref.vue, th.dataset.e);
   });
 
   /* zoom : Ctrl + molette (hauteur), Ctrl + Maj + molette (largeur) */
@@ -8127,7 +8406,7 @@ function majFiche() {
   const a = an(),
     c = fiche.c;
   $('#fPastille').style.setProperty('--c', typeDe(c).couleur);
-  $('#fJours').innerHTML = JOURS.map((j, i) => `<button type="button" data-j="${j}" aria-pressed="${j === c.jour}" title="${j}">${JOURS_ABR[i]}</button>`).join('');
+  boutonsJours($('#fJours'), j => j === c.jour);
   const ds = [...new Set([...DUREES, c.duree])].sort((x, y) => x - y);
   $('#fDuree').innerHTML = ds.map(d => `<option value="${d}"${d === c.duree ? ' selected' : ''}>${hm(d).replace(/^0 h /, '') + (d < 60 ? NBSP + 'min' : '')}</option>`).join('');
   $('#fFin').textContent = 'jusqu’à ' + hm(c.debut + c.duree);
@@ -8158,7 +8437,7 @@ function majFiche() {
     const m = [];
     if (e && e.jours && !e.jours.includes(c.jour)) m.push(`${e.nom} n’est pas disponible le ${c.jour.toLowerCase()}.`);
     const autre = e && a.cours.find(x => x.id !== fiche.id && x[champ] === e.id && x.jour === c.jour && chevauche(x, c));
-    if (autre) m.push(`${nom} déjà pris : ${autre.label}, ${plage(autre.debut, autre.duree)}.`);
+    if (autre) m.push(`${nom} déjà pris : ${autre.label}, ${plage(autre.debut, autre.duree)}.`);
     el.hidden = !m.length;
     el.textContent = m.join(' ');
     el.classList.toggle('rouge', !!autre);
@@ -8183,7 +8462,7 @@ function enregistrerFiche() {
     c.id = uid();
     modifier(a => a.cours.push(c));
     eclat(c.id);
-    toast('Cours créé : ' + c.label + ', ' + c.jour.toLowerCase() + ' ' + hm(c.debut));
+    toast('Cours créé : ' + c.label + ', ' + c.jour.toLowerCase() + ' ' + hm(c.debut));
   }
 }
 function fermerFiche() {
@@ -8195,7 +8474,7 @@ function supprimerCours(id) {
   const c = coursDe(id);
   if (!c) return;
   modifier(a => (a.cours = a.cours.filter(x => x.id !== id)));
-  toast('Cours supprimé : ' + c.label, 'Annuler', annuler);
+  toast('Cours supprimé : ' + c.label, 'Annuler', annuler);
 }
 
 /** Copie au premier créneau libre après l'original, dans la même colonne (artefact § 6.10). */
@@ -8210,7 +8489,7 @@ function dupliquerCours(id) {
   n.debut = t;
   modifier(a => a.cours.push(n));
   eclat(n.id);
-  toast('Cours dupliqué : ' + hm(t));
+  toast('Cours dupliqué : ' + hm(t));
 }
 
 function initFiche() {
@@ -8340,12 +8619,14 @@ function initAnnees() {
       afficherAnnee(y.id);
       ouvrirAnnees();
     } else if (b.dataset.act === 'renommer') {
-      const n = window.prompt('Nom de l’année', y.label);
-      if (n == null || !n.trim() || n.trim() === y.label) return;
-      snapshot();
-      y.label = n.trim();
-      changed();
-      ouvrirAnnees();
+      demanderNom('Renommer l’année', '', y.label, 'Renommer').then(n => {
+        if (n && n !== y.label) {
+          snapshot();
+          y.label = n;
+          changed();
+        }
+        ouvrirAnnees();
+      });
     } else if (b.dataset.act === 'supprimer') {
       snapshot();
       doc.annees = doc.annees.filter(x => x !== y);
@@ -8357,12 +8638,17 @@ function initAnnees() {
       });
     }
   };
-  $('#anNouvelle').onclick = () => {
+  $('#anNouvelle').onclick = async () => {
     const base = an();
-    const n = window.prompt('Nom de la nouvelle année (copie de « ' + (base ? base.label : '') + ' » : professeurs, salles et cours)', suivante(base ? base.label : ''));
-    if (n == null || !n.trim()) return;
+    const n = await demanderNom(
+      'Nouvelle année',
+      base ? `Copie de ${base.label} : ses professeurs, ses salles et ses cours, à retoucher ensuite.` : '',
+      suivante(base ? base.label : ''),
+      'Créer'
+    );
+    if (!n) return ouvrirAnnees();
     snapshot();
-    const y = base ? { ...clone(base), id: uid(), label: n.trim(), couleur: couleurLibre() } : { ...anneeVide(n.trim()), couleur: couleurLibre() };
+    const y = base ? { ...clone(base), id: uid(), label: n, couleur: couleurLibre() } : { ...anneeVide(n), couleur: couleurLibre() };
     doc.annees.push(y);
     reglerPref('annee', y.id);
     changed();
@@ -8401,11 +8687,11 @@ function lireReprise(t) {
     const remplace = ans.filter(y => doc.annees.some(x => x.id === y.id)).length;
     ap.textContent =
       ans.map(y => `${y.label || 'Sans nom'} : ${y.profs.length} professeurs, ${y.salles.length} salles, ${y.cours.length} cours`).join(' ; ') +
-      (remplace ? ` (${remplace > 1 ? remplace + ' années remplacées' : 'remplace l’année du même nom'} ; Ctrl+Z la remet)` : '') +
+      (remplace ? ` (${remplace > 1 ? remplace + ' années remplacées' : 'remplace l’année du même nom'} ; Ctrl+Z la remet)` : '') +
       '.';
     $('#impOk').disabled = false;
   } catch (e) {
-    ap.textContent = 'Illisible : ' + (e instanceof SyntaxError ? 'ce n’est pas du JSON complet (tout le texte a-t-il été copié ?)' : e.message) + '.';
+    ap.textContent = 'Illisible : ' + (e instanceof SyntaxError ? 'ce n’est pas du JSON complet (tout le texte a-t-il été copié ?)' : e.message) + '.';
   }
 }
 function initImport() {
@@ -8436,7 +8722,376 @@ function initImport() {
     reglerPref('focus', null);
     changed();
     const n = ans.reduce((s, y) => s + y.cours.length, 0);
-    toast(`Repris : ${ans.length > 1 ? ans.length + ' années, ' : ''}${n} cours`, 'Annuler', annuler);
+    toast(`Repris : ${ans.length > 1 ? ans.length + ' années, ' : ''}${n} cours`, 'Annuler', annuler);
+  };
+}
+/* 08-equipe.js : les professeurs et les salles de l'année affichée (artefact § 13-14, panneau « Configuration »).
+
+   Une fenêtre à deux onglets liste les uns et les autres, dans l'ordre des colonnes de la grille (on les réordonne en
+   les glissant par leur poignée, ou Alt + ↑ ↓). Chacun a sa fiche, comme un cours : nom, contrat (professeurs),
+   jours de présence, couleur (professeurs) ; rien ne change avant « Enregistrer », tout s'annule par Ctrl+Z.
+   Supprimer un professeur ou une salle garde ses cours : ils passent dans la colonne « Sans prof » ou « Sans salle ». */
+
+let onglet = 'profs'; /* onglet de la fenêtre : 'profs' | 'salles' */
+let ps = null; /* fiche ouverte : {sorte: 'profs' | 'salles', id (null : création), x : brouillon} */
+
+const listeDe = (a, sorte) => (sorte === 'profs' ? a.profs : a.salles);
+const champDe = sorte => (sorte === 'profs' ? 'prof' : 'salle');
+
+/** Jours en clair : « tous les jours », « aucun jour », « lun mar jeu ». */
+function joursCourts(j) {
+  if (!j || j.length === JOURS.length) return 'tous les jours';
+  if (!j.length) return 'aucun jour';
+  return JOURS.filter(x => j.includes(x))
+    .map(x => JOURS_COURTS[JOURS.indexOf(x)])
+    .join(' ');
+}
+
+/** Contrat tapé à la main : « 18 », « 18h », « 18 h 30 », « 18h30 », « 18:30 », « 18,5 » → heures ; null si illisible. */
+function saisieContrat(s) {
+  const t = String(s).replace(/[\s  ]+/g, '').toLowerCase();
+  if (!t) return 0;
+  let m = /^(\d{1,2})[.,](\d{1,2})$/.exec(t);
+  if (m) return Math.round(+(m[1] + '.' + m[2]) * 60) / 60;
+  m = /^(\d{1,2})(?:[h:](\d{1,2})?)?$/.exec(t);
+  if (!m || +(m[2] || 0) >= 60) return null;
+  return +m[1] + +(m[2] || 0) / 60;
+}
+
+/* ---- la fenêtre ---- */
+
+function ouvrirEquipe(sorte) {
+  if (!an()) return;
+  if (sorte) onglet = sorte;
+  peindreEquipe();
+  if (!$('#equipe').open) $('#equipe').showModal();
+}
+
+function peindreEquipe() {
+  const a = an();
+  if (!a) return;
+  $('#eqAnnee').textContent = a.label;
+  for (const b of $('#eqOnglets').children) b.setAttribute('aria-pressed', String(b.dataset.v === onglet));
+  const profs = onglet === 'profs';
+  $('#eqAjouter').textContent = profs ? 'Ajouter un professeur' : 'Ajouter une salle';
+  $('#eqAide').textContent = 'Dans l’ordre des colonnes de la grille : glisse une ligne par sa poignée pour la déplacer. Un clic ouvre la fiche.';
+  const H = heuresParProf(a);
+  const L = listeDe(a, onglet);
+  $('#eqListe').innerHTML = L.length
+    ? L.map((x, i) => {
+        const n = a.cours.filter(c => c[champDe(onglet)] === x.id).length;
+        let detail;
+        if (profs) {
+          const h = H.get(x.id) || 0,
+            k = x.heures || 0;
+          const etat = h > k + 1e-9 ? ' trop' : Math.abs(h - k) < 1e-9 && k > 0 ? ' juste' : '';
+          detail = `<span class="h${etat}">${duree(h)}${NBSP}/${NBSP}${duree(k)}</span><span>${joursCourts(x.jours)}</span>`;
+        } else detail = `<span>${n} cours</span><span>${joursCourts(x.jours)}</span>`;
+        return `<div class="eq-ligne" role="listitem" data-id="${esc(x.id)}" style="--c:${profs ? teinte(x, a.profs) : 'var(--gris)'}">
+          <span class="poignee" title="Glisser pour déplacer (ou Alt + ↑ ↓)" aria-hidden="true">⠿</span>
+          <button class="eq-ouvrir" data-id="${esc(x.id)}" title="Ouvrir la fiche (Alt + ↑ ↓ : déplacer)" aria-label="${esc(x.nom || 'Sans nom')}, ${i + 1}e sur ${L.length}">
+            <span class="pastille"></span><b>${esc(x.nom || 'Sans nom')}</b>${detail}
+          </button>
+        </div>`;
+      }).join('')
+    : `<p class="aide">${profs ? 'Aucun professeur' : 'Aucune salle'} cette année.</p>`;
+}
+
+/** Déplace un professeur ou une salle à la place k de la liste (l'ordre des colonnes de la grille). */
+function reordonner(sorte, id, k) {
+  const a = an(),
+    L = listeDe(a, sorte);
+  const i = L.findIndex(x => x.id === id);
+  k = Math.max(0, Math.min(L.length - 1, k));
+  if (i < 0 || i === k) return;
+  modifier(a => {
+    const L = listeDe(a, sorte);
+    /* la couleur d'un professeur sans couleur choisie vient de son rang : on la fige avant de changer l'ordre */
+    if (sorte === 'profs') for (const p of L) if (!p.couleur) p.couleur = cleCouleur(p, L);
+    const [x] = L.splice(i, 1);
+    L.splice(k, 0, x);
+  });
+  peindreEquipe();
+  const b = $(`#eqListe .eq-ouvrir[data-id="${CSS.escape(id)}"]`);
+  if (b) {
+    b.focus();
+    b.closest('.eq-ligne').classList.add('eclat');
+  }
+}
+
+/** Glisser une ligne par sa poignée (souris ou doigt, tout de suite : la poignée ne sert qu'à ça). */
+function glisserLigne(ev) {
+  const poignee = ev.target.closest('.poignee');
+  if (!poignee || ev.button > 0) return;
+  ev.preventDefault();
+  const ligne = poignee.closest('.eq-ligne'),
+    liste = $('#eqListe');
+  const lignes = [...liste.querySelectorAll('.eq-ligne')];
+  const i = lignes.indexOf(ligne),
+    h = ligne.getBoundingClientRect().height + 4;
+  const y0 = ev.clientY;
+  let k = i;
+  ligne.classList.add('levee');
+  poignee.setPointerCapture(ev.pointerId);
+  socle.vibrer && socle.vibrer('click');
+  const bouger = e => {
+    const dy = e.clientY - y0;
+    k = Math.max(0, Math.min(lignes.length - 1, i + Math.round(dy / h)));
+    ligne.style.transform = `translateY(${dy}px)`;
+    lignes.forEach((l, j) => {
+      if (l === ligne) return;
+      const dec = j > i && j <= k ? -h : j < i && j >= k ? h : 0;
+      l.style.transform = dec ? `translateY(${dec}px)` : '';
+    });
+  };
+  const finir = () => {
+    poignee.removeEventListener('pointermove', bouger);
+    poignee.removeEventListener('pointerup', finir);
+    poignee.removeEventListener('pointercancel', finir);
+    lignes.forEach(l => (l.style.transform = ''));
+    ligne.classList.remove('levee');
+    reordonner(onglet, ligne.dataset.id, k);
+  };
+  poignee.addEventListener('pointermove', bouger);
+  poignee.addEventListener('pointerup', finir);
+  poignee.addEventListener('pointercancel', finir);
+}
+
+/* ---- la fiche ---- */
+
+function ouvrirPS(sorte, id) {
+  const a = an();
+  if (!a) return;
+  const x = id ? listeDe(a, sorte).find(e => e.id === id) : null;
+  if (id && !x) return;
+  const brouillon = x ? clone(x) : { id: '', nom: '', jours: null, autres: [], ...(sorte === 'profs' ? { heures: 0, couleur: '' } : {}) };
+  ps = { sorte, id: x ? x.id : null, x: brouillon };
+  const profs = sorte === 'profs';
+  $('#fichePS').classList.toggle('salle', !profs);
+  $('#psTitre').textContent = x ? x.nom || 'Sans nom' : profs ? 'Nouveau professeur' : 'Nouvelle salle';
+  $('#psNom').value = brouillon.nom;
+  $('#psNom').placeholder = profs ? 'Prénom' : 'Nom de la salle';
+  $('#psContrat').value = profs && x ? duree(brouillon.heures || 0) : '';
+  $('#psSupprimer').hidden = $('#psVoir').hidden = !x;
+  $('#psOk').textContent = x ? 'Enregistrer' : 'Créer';
+  majPS();
+  $('#fichePS').showModal();
+  if (!x || !TACTILE) {
+    $('#psNom').focus();
+    if (x) $('#psNom').select();
+  } else document.activeElement.blur(); /* showModal donne le focus au premier champ : pas de clavier au toucher */
+}
+
+/** Ce qui dépend du brouillon : pastille, jours, couleurs, bilan, avertissement de nom en double. */
+function majPS() {
+  const a = an(),
+    x = ps.x,
+    profs = ps.sorte === 'profs';
+  const L = listeDe(a, ps.sorte);
+  /* sans couleur choisie : celle de son rang dans la liste (le dernier, pour un nouveau) */
+  const orig = ps.id ? L.find(e => e.id === ps.id) : null;
+  const rang = CLES_PALETTE[(orig ? L.indexOf(orig) : L.length) % CLES_PALETTE.length];
+  const cle = profs ? (PALETTE[x.couleur] ? x.couleur : rang) : '';
+  $('#psPastille').style.setProperty('--c', profs ? PALETTE[cle][0] : 'var(--gris)');
+  const j = x.jours || JOURS;
+  boutonsJours($('#psJours'), d => !x.jours || x.jours.includes(d));
+  if (profs) {
+    const el = $('#psCouleurs');
+    if (el.children.length !== CLES_PALETTE.length + 1)
+      el.innerHTML =
+        CLES_PALETTE.map(k => `<button type="button" data-k="${k}" style="--c:${PALETTE[k][0]}" title="${PALETTE[k][1]}" aria-label="${PALETTE[k][1]}"></button>`).join('') +
+        `<button type="button" data-k="" class="auto" title="Selon son rang dans la liste">Auto</button>`;
+    for (const b of el.children) {
+      const k = b.dataset.k;
+      b.setAttribute('aria-pressed', String(k === (x.couleur || '')));
+      if (k) b.classList.toggle('implicite', !x.couleur && k === cle);
+    }
+  }
+  const n = ps.id ? a.cours.filter(c => c[champDe(ps.sorte)] === ps.id) : [];
+  if (profs) {
+    const h = n.reduce((s, c) => s + c.duree / 60, 0),
+      k = saisieContrat($('#psContrat').value);
+    const reste = k == null ? null : k - h;
+    $('#psBilan').textContent = ps.id
+      ? `${n.length} cours, ${duree(h)} placées` +
+        (reste == null ? '' : Math.abs(reste) < 1e-9 ? ' : contrat atteint.' : reste > 0 ? ` : ${duree(reste)} libres.` : ` : dépassement de ${duree(-reste)}.`)
+      : 'Ses cours se placent ensuite dans la grille (vue Profs) ou par leur fiche.';
+    $('#psContrat').classList.toggle('faux', k == null);
+  } else $('#psBilan').textContent = ps.id ? `${n.length} cours, ${duree(n.reduce((s, c) => s + c.duree / 60, 0))} par semaine.` : 'La salle prend sa colonne au bout de chaque jour où elle est disponible.';
+  const nom = x.nom.trim(),
+    double = nom && L.some(e => e.id !== ps.id && sansAccents(e.nom).toLowerCase() === sansAccents(nom).toLowerCase());
+  $('#psNomAvert').hidden = !double;
+  $('#psNomAvert').textContent = double ? `Il y a déjà ${profs ? 'un professeur' : 'une salle'} de ce nom.` : '';
+  $('#psOk').disabled = !nom || (profs && saisieContrat($('#psContrat').value) == null);
+}
+
+function enregistrerPS() {
+  if ($('#psOk').disabled) return;
+  const { sorte, id, x } = ps;
+  x.nom = x.nom.trim();
+  if (sorte === 'profs') x.heures = saisieContrat($('#psContrat').value) || 0;
+  fermerPS();
+  if (id) {
+    const v = listeDe(an(), sorte).find(e => e.id === id);
+    if (!v || egal(v, x)) return;
+    modifier(() => Object.assign(v, x));
+  } else {
+    x.id = uid();
+    modifier(a => listeDe(a, sorte).push(x));
+    toast((sorte === 'profs' ? 'Professeur ajouté : ' : 'Salle ajoutée : ') + x.nom);
+  }
+  if ($('#equipe').open) peindreEquipe();
+}
+function fermerPS() {
+  ps = null;
+  if ($('#fichePS').open) $('#fichePS').close();
+}
+
+/** Supprimer un professeur ou une salle : ses cours restent, sans professeur ou sans salle (à réattribuer). */
+function supprimerPS(sorte, id) {
+  const a = an(),
+    x = listeDe(a, sorte).find(e => e.id === id);
+  if (!x) return;
+  const ch = champDe(sorte);
+  const n = a.cours.filter(c => c[ch] === id).length;
+  modifier(a => {
+    if (sorte === 'profs') a.profs = a.profs.filter(e => e.id !== id);
+    else a.salles = a.salles.filter(e => e.id !== id);
+    for (const c of a.cours) if (c[ch] === id) c[ch] = '';
+  });
+  if (pref.focus && pref.focus.id === id) {
+    reglerPref('focus', null);
+    afficher();
+  }
+  if ($('#equipe').open) peindreEquipe();
+  toast(
+    `${x.nom || 'Sans nom'} : ${sorte === 'profs' ? 'supprimé' : 'supprimée'}` +
+      (n ? `${NBSP}; ${n} cours ${sorte === 'profs' ? 'sans professeur' : 'sans salle'}` : ''),
+    'Annuler',
+    () => {
+      annuler();
+      if ($('#equipe').open) peindreEquipe();
+    }
+  );
+}
+
+/** « Voir ses cours » : la grille ne montre plus que ce professeur ou cette salle. */
+function voirPS(sorte, id) {
+  if ($('#equipe').open) $('#equipe').close();
+  const vue = sorte === 'profs' ? 'profs' : 'salles';
+  if (vue !== pref.vue) reglerPref('vue', vue);
+  reglerPref('focus', { vue, id });
+  afficher();
+}
+
+/* ---- nom d'une année : petite fenêtre (remplace window.prompt) ---- */
+
+/** Demande un nom ; résout la chaîne saisie (non vide) ou null si on annule. */
+function demanderNom(titre, aide, valeur, bouton) {
+  const d = $('#nomAn');
+  $('#naTitre').textContent = titre;
+  $('#naAide').textContent = aide || '';
+  $('#naAide').hidden = !aide;
+  $('#naNom').value = valeur || '';
+  $('#naOk').textContent = bouton || 'Enregistrer';
+  const maj = () => ($('#naOk').disabled = !$('#naNom').value.trim());
+  maj();
+  $('#naNom').oninput = maj;
+  return new Promise(res => {
+    const fin = v => {
+      d.onclose = null;
+      if (d.open) d.close();
+      res(v);
+    };
+    $('#naOk').onclick = () => !$('#naOk').disabled && fin($('#naNom').value.trim());
+    $('#naAnnuler').onclick = () => fin(null);
+    $('#naNom').onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('#naOk').click();
+      }
+    };
+    d.onclose = () => res(null);
+    d.showModal();
+    $('#naNom').focus();
+    $('#naNom').select();
+  });
+}
+
+function initEquipe() {
+  $('#eqOnglets').onclick = e => {
+    const b = e.target.closest('[data-v]');
+    if (!b || b.dataset.v === onglet) return;
+    onglet = b.dataset.v;
+    peindreEquipe();
+  };
+  $('#eqFermer').onclick = () => $('#equipe').close();
+  $('#eqAjouter').onclick = () => ouvrirPS(onglet, null);
+  const liste = $('#eqListe');
+  liste.addEventListener('pointerdown', glisserLigne);
+  liste.onclick = e => {
+    const b = e.target.closest('.eq-ouvrir');
+    if (b) ouvrirPS(onglet, b.dataset.id);
+  };
+  liste.onkeydown = e => {
+    const b = e.target.closest('.eq-ouvrir');
+    if (!b || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const L = listeDe(an(), onglet);
+    reordonner(onglet, b.dataset.id, L.findIndex(x => x.id === b.dataset.id) + (e.key === 'ArrowUp' ? -1 : 1));
+  };
+
+  $('#psNom').oninput = e => {
+    ps.x.nom = e.target.value;
+    majPS();
+  };
+  $('#psContrat').oninput = majPS;
+  $('#psContrat').onchange = e => {
+    const k = saisieContrat(e.target.value);
+    if (k != null) e.target.value = duree(k);
+    majPS();
+  };
+  $('#psContrat').onkeydown = e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const k = saisieContrat(e.target.value) || 0;
+    e.target.value = duree(Math.max(0, Math.round(k * 4) / 4 + (e.key === 'ArrowUp' ? 0.25 : -0.25)));
+    majPS();
+  };
+  $('#psJours').onclick = e => {
+    const b = e.target.closest('[data-j]');
+    if (!b) return;
+    const avant = ps.x.jours;
+    const j = new Set(avant || JOURS);
+    j.has(b.dataset.j) ? j.delete(b.dataset.j) : j.add(b.dataset.j);
+    /* tous les jours : on garde la façon dont le fichier l'écrivait (rien, ou la liste complète) */
+    ps.x.jours = j.size === JOURS.length && !avant ? null : JOURS.filter(d => j.has(d));
+    majPS();
+  };
+  $('#psCouleurs').onclick = e => {
+    const b = e.target.closest('[data-k]');
+    if (!b) return;
+    ps.x.couleur = b.dataset.k;
+    majPS();
+  };
+  $('#psOk').onclick = enregistrerPS;
+  $('#psAnnuler').onclick = fermerPS;
+  $('#fichePS').addEventListener('close', () => (ps = null));
+  $('#fichePS').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+      e.preventDefault();
+      enregistrerPS();
+    }
+  });
+  $('#psSupprimer').onclick = () => {
+    const { sorte, id } = ps;
+    fermerPS();
+    supprimerPS(sorte, id);
+  };
+  $('#psVoir').onclick = () => {
+    const { sorte, id } = ps;
+    fermerPS();
+    voirPS(sorte, id);
   };
 }
 /* 09-demarrage.js : notes de version, page lisible du PDF (et façade du PC), menu ⋯, raccourcis, démarrage du socle
@@ -8446,14 +9101,28 @@ function initImport() {
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
   {
+    d: '2026-12-15 14:30',
+    v: '0.2.2',
+    t: 'Professeurs et salles dans la page',
+    items: [
+      'Menu ⋯ › « Professeurs et salles… » (touche P) : la liste de l’année, avec les heures placées sur le contrat et les jours de chacun. Glisse une ligne par sa poignée (ou Alt + ↑ ↓) pour changer l’ordre des colonnes ; les couleurs ne bougent pas.',
+      'Un clic sur une ligne ouvre sa fiche : nom, contrat (« 18 », « 18h30 », « 18,5 » ; flèches ± 15 min), jours, couleur, et ce qui est déjà placé. « Voir ses cours » n’affiche que sa colonne.',
+      'Au PC, la fiche s’ouvre aussi par clic droit sur un en-tête de colonne ou une ligne du suivi des heures, ou par le crayon qui apparaît au survol de l’en-tête.',
+      'Supprimer un professeur ou une salle garde ses cours : ils passent dans la colonne « Sans prof » ou « Sans salle », à réattribuer. Annuler est dans le message.',
+      'Menu ⋯ › « Masquer les colonnes sans cours ».',
+      'Nouvelle année et renommer : une petite fenêtre de la page remplace celle du navigateur.',
+      'Corrigé : un clic sur un jour de la fiche perdu juste après avoir changé un autre champ ; le bouton « Annuler » des messages, injoignable quand une fenêtre était ouverte.'
+    ]
+  },
+  {
     d: '2026-12-14 23:30',
     v: '0.1.1',
     t: 'Emploi du temps FM devient un outil de la suite',
     items: [
-      'L’emploi du temps des cours collectifs quitte l’artefact : au PC dans le OneDrive (dossier « Emploi du temps FM »), au téléphone dans le Compagnon, synchronisé comme Saison et Tâches.',
-      'Pour commencer : « Commencer un nouvel emploi du temps… » (le fichier « Emplois du temps FM.pdf »), puis menu ⋯ › « Reprendre les données de l’artefact… » et colle l’export de l’artefact.',
-      'Déjà là : la grille par salles ou par professeurs, les catégories, la couleur par type ou par professeur, le glisser-déposer (Maj : 5 minutes, Alt : même horaire, échange en lâchant sur un autre cours), la fiche d’un cours, les conflits, le suivi des heures, les années, Ctrl+Z. Un cours sans salle (ou sans professeur) a sa colonne « Sans salle » en bout de journée : glisse-le à sa place.',
-      'Viendront ensuite : la configuration des professeurs et des salles dans la page, la sélection multiple, l’impression.'
+      'L’emploi du temps des cours collectifs quitte l’artefact : au PC dans le OneDrive (dossier « Emploi du temps FM »), au téléphone dans le Compagnon, synchronisé comme Saison et Tâches.',
+      'Pour commencer : « Commencer un nouvel emploi du temps… » (le fichier « Emplois du temps FM.pdf »), puis menu ⋯ › « Reprendre les données de l’artefact… » et colle l’export de l’artefact.',
+      'Déjà là : la grille par salles ou par professeurs, les catégories, la couleur par type ou par professeur, le glisser-déposer (Maj : 5 minutes, Alt : même horaire, échange en lâchant sur un autre cours), la fiche d’un cours, les conflits, le suivi des heures, les années, Ctrl+Z. Un cours sans salle (ou sans professeur) a sa colonne « Sans salle » en bout de journée : glisse-le à sa place.',
+      'Viendront ensuite : la configuration des professeurs et des salles dans la page, la sélection multiple, l’impression.'
     ]
   }
 ];
@@ -8579,6 +9248,12 @@ function initBoutons() {
     const b = e.target.closest('[data-p]');
     if (b) basculerFocus('profs', b.dataset.p);
   };
+  $('#suivi').oncontextmenu = e => {
+    const b = e.target.closest('[data-p]');
+    if (!b) return;
+    e.preventDefault();
+    ouvrirPS('profs', b.dataset.p);
+  };
   $('#aideFermer').onclick = () => $('#aide').close();
 
   const menu = $('#menu');
@@ -8594,6 +9269,8 @@ function initBoutons() {
     $('[data-act=fusionner]').hidden = AND || !hasFS || !socle.ouvert;
     $('[data-act=nouveau-cours]').hidden = !an();
     $('[data-act=importer]').hidden = !socle.ouvert;
+    $('[data-act=equipe]').hidden = $('[data-act=annees]').hidden = $('[data-act=vides]').hidden = !an();
+    $('[data-act=vides]').setAttribute('aria-checked', String(!!pref.vides));
     menu.hidden = false;
     socle.couche(menu, fermerMenu);
     const ligne = $('#mMatin');
@@ -8610,6 +9287,14 @@ function initBoutons() {
   menu.addEventListener('click', ev => {
     const a = ev.target.closest('[data-act]');
     if (!a) return;
+    if (a.dataset.act === 'vides') {
+      ev.stopPropagation();
+      reglerPref('vides', !pref.vides);
+      a.setAttribute('aria-checked', String(pref.vides));
+      afficher();
+      setTimeout(fermerMenu, 300);
+      return;
+    }
     if (a.dataset.act === 'horsheures') {
       ev.stopPropagation();
       const on = !socle.synchroLibre;
@@ -8621,6 +9306,8 @@ function initBoutons() {
     fermerMenu();
     ({
       'nouveau-cours': () => nouveauCours({}),
+      equipe: () => ouvrirEquipe(pref.vue),
+      annees: ouvrirAnnees,
       importer: ouvrirImport,
       ouvrir: () => socle.ouvrir(),
       passerpdf: () => socle.passerAuPdf(),
@@ -8661,7 +9348,11 @@ function allerAAttribuer() {
 }
 
 function raccourcis(ev) {
-  if (document.querySelector('dialog[open]') || gl) return;
+  if (gl) return;
+  /* fenêtre ouverte : rien, sauf Ctrl+Z et Ctrl+Y dans les listes (professeurs et salles, années), qui n'ont pas de
+     brouillon ; dans une fiche, Ctrl+Z reste celui du champ */
+  const ouverte = [...document.querySelectorAll('dialog[open]')].pop();
+  if (ouverte && !(['equipe', 'annees'].includes(ouverte.id) && (ev.ctrlKey || ev.metaKey))) return;
   const k = ev.key.toLowerCase();
   const dansChamp = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
@@ -8681,6 +9372,9 @@ function raccourcis(ev) {
   if (k === 'n' && an()) {
     ev.preventDefault();
     nouveauCours({});
+  } else if (k === 'p' && an()) {
+    ev.preventDefault();
+    ouvrirEquipe(pref.vue);
   } else if (k === 's') {
     reglerPref('suivi', !pref.suivi);
     afficher();
@@ -8706,6 +9400,7 @@ initGlisser();
 initFiche();
 initAnnees();
 initImport();
+initEquipe();
 document.addEventListener('keydown', raccourcis);
 let attenteResize = 0;
 window.addEventListener('resize', () => {
@@ -8746,7 +9441,7 @@ socle.demarrer({
     const a = document.activeElement;
     return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
   },
-  ecranOccupe: () => !!gl || $('#fiche').open || $('#import').open,
+  ecranOccupe: () => !!gl || [...document.querySelectorAll('dialog.feuille')].some(d => d.open),
   tirerBloque: () => true /* la grille défile dans les deux sens : pas de « tirer pour actualiser » */,
   retour,
   resume: m => m.annees.map(a => a.label + ' : ' + a.cours.length + ' cours').join(', '),
