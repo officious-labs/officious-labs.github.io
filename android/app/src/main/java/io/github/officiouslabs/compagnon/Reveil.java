@@ -28,7 +28,8 @@ public class Reveil extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context ctx, Intent recu) {
-        armer(ctx); // le prochain jour ouvré
+        armer(ctx); // le prochain jour ouvré (OneDrive coupé : annule le réveil)
+        if (Coupure.ONEDRIVE) return; // 15/12/2026 : plus de synchro du matin
         if (ACTION.equals(recu.getAction())) SynchroMatin.lancer(ctx);
     }
 
@@ -75,6 +76,11 @@ public class Reveil extends BroadcastReceiver {
             AlarmManager am = c.getSystemService(AlarmManager.class);
             Intent i = new Intent(c, Reveil.class).setAction(ACTION);
             PendingIntent pi = PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            if (Coupure.ONEDRIVE) { // 15/12/2026 : OneDrive coupé, plus de réveil à 9 h
+                am.cancel(pi);
+                c.getSharedPreferences("compagnon", Context.MODE_PRIVATE).edit().remove("reveil").apply();
+                return;
+            }
             long t = prochain(System.currentTimeMillis(), c.getSharedPreferences("compagnon", Context.MODE_PRIVATE).getLong("reveil", 0));
             boolean exacte = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
             if (exacte) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);

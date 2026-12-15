@@ -92,7 +92,8 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
         if (b == null) lireIntention(getIntent()); // pas après une rotation
         try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(MajRecue.NOTIF); } catch (Exception ignored) { }
         finInstallation(getIntent());
-        Reveil.armer(this);          // synchro du matin : réarmée à chaque ouverture
+        Reveil.armer(this);          // synchro du matin : réarmée à chaque ouverture (OneDrive coupé : annulée)
+        Coupure.oublierSession(this); // 15/12/2026 : plus de session OneDrive sur le téléphone
         demanderNotifications();
         web.loadUrl(pont.depart());
     }
@@ -176,6 +177,7 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
                 runOnUiThread(() -> creer(id, arg));
                 return true;
             case "spLogin":
+                if (Coupure.ONEDRIVE) { repondre(id, false, Coupure.MESSAGE); return true; } // 15/12/2026
                 runOnUiThread(() -> {
                     if (connexionEnCours != -1) repondre(connexionEnCours, false, "annulé");
                     connexionEnCours = id;
@@ -713,6 +715,7 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
      * et c'est lui qui l'enregistre (l'utilisateur choisit le dossier « Pièces jointes »).
      */
     private void envoyerOneDrive(int id, String nom) {
+        if (Coupure.ONEDRIVE) { repondre(id, false, Coupure.MESSAGE); return; } // 15/12/2026
         if (partage == null) { repondre(id, false, "aucun fichier reçu"); return; }
         io.execute(() -> {
             try {

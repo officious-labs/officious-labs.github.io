@@ -53,6 +53,7 @@ final class OneDriveWeb {
     }
 
     private static HttpURLConnection ouvre(Context c, String url, String methode) throws Exception {
+        if (Coupure.ONEDRIVE) throw new Exc("horsplage", "OneDrive coupé sur ce téléphone"); // 15/12/2026
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setInstanceFollowRedirects(false);
         h.setConnectTimeout(15000);

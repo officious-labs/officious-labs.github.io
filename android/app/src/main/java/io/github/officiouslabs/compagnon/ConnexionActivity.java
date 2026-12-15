@@ -24,6 +24,7 @@ public class ConnexionActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Coupure.ONEDRIVE) { setResult(RESULT_CANCELED); finish(); return; } // 15/12/2026 : OneDrive coupé
         final String cible = getIntent().getStringExtra(URL);
         final String hote = Uri.parse(cible).getHost();
         WebView w = new WebView(this);

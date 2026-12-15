@@ -167,6 +167,7 @@ final class Pont {
                 io.execute(() -> {
                     try {
                         Uri u = exige();
+                        if (Coupure.ONEDRIVE && surOneDrive(u)) { repondre(id, false, Coupure.MESSAGE); return; }
                         // « frais » : demander d'abord à OneDrive sa dernière version (au démarrage, en actualisant)
                         if ("frais".equals(arg)) { try { ctx.getContentResolver().refresh(u, null, null); } catch (Exception ignored) { } }
                         repondre(id, true, lire(u));
@@ -176,7 +177,11 @@ final class Pont {
                 break;
             case "write":
                 io.execute(() -> {
-                    try { repondre(id, true, ecrire(exige(), arg) ? "" : "non vérifié"); }
+                    try {
+                        Uri u = exige();
+                        if (Coupure.ONEDRIVE && surOneDrive(u)) { repondre(id, false, Coupure.MESSAGE); return; }
+                        repondre(id, true, ecrire(u, arg) ? "" : "non vérifié");
+                    }
                     catch (Exception e) { repondre(id, false, message(e)); }
                 });
                 break;
