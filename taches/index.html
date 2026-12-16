@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261215231601">
+<meta name="officious-page" content="20261216222539">
 <meta name="officious-appli" content="taches">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -8283,6 +8283,7 @@ body.v-tire * {
       <button id="newBtn" role="menuitem" title="Enregistrer la liste dans un nouveau fichier">Créer…</button>
       <button id="fusBtn" role="menuitem" title="Fusionner une copie en double créée par OneDrive (PDF ou .md), puis la supprimer">Fusionner une copie…</button>
       <button id="pdfBtn" role="menuitem" title="Enregistrer désormais dans un fichier PDF (bascule au bureau)" hidden>Passer au PDF…</button>
+      <button id="pcloudBtn" role="menuitem" title="Lire et enregistrer la liste dans ton pCloud (PC personnel et téléphone)" hidden>pCloud…</button>
     </div></span>
   <button id="setBtn" title="Réglages">⚙</button>
   <button id="newsBtn" title="Ce qui a changé">Notes de version</button>
@@ -8430,6 +8431,7 @@ body.v-tire * {
       <details class="madv" id="oAdv"><summary>Plus d’options</summary>
         <label class="mswitch"><span>Notes mises en forme<small>gras, italique et puces affichés pendant qu’on écrit ; éteins-le si le clavier se comporte mal</small></span><input type="checkbox" id="oRiche" role="switch"><i></i></label>
         <button type="button" class="mitem" id="oUpdate">Vérifier la mise à jour du Compagnon</button>
+        <button type="button" class="mitem" id="oPcloud" hidden>pCloud…</button>
         <button type="button" class="mitem" id="oSp">Accès direct à OneDrive</button>
         <button type="button" class="mitem" id="oFile">Choisir un autre fichier</button>
         <button type="button" class="mitem" id="oJournal">Copier le journal de synchronisation</button>
@@ -8756,13 +8758,14 @@ function reglerSynchroLibre(on) {
 /** Vrai seulement dans le Compagnon, avec un fichier de OneDrive : au PC, c'est OneDrive du poste qui synchronise, à
     son rythme ; un fichier du téléphone se lit et s'écrit à toute heure. */
 function horsHeures() {
-  return !!AND && !tel.local && (onedriveCoupe() || !heuresTravail());
+  return !!AND && !tel.local && !pcloudActif() && (onedriveCoupe() || !heuresTravail());
 }
 /* 1.25 (15/12/2026) : OneDrive coupé au téléphone, décision de François. Le Compagnon ne touche plus jamais à OneDrive
    (ni appli OneDrive, ni accès direct, ni synchro du matin, ni dépôt de page) : chaque outil s'y comporte comme hors
    des heures de travail, sans « envoyer cette fois » ni synchro hors des heures. Un fichier du téléphone (tel.local)
    se lit et s'écrit comme avant. Au PC, rien ne change. window.__onedriveTel : tests seulement (anciens mécanismes). */
 function onedriveCoupe() {
+  /* 1.26.2 : pCloud ne rouvre jamais OneDrive au téléphone (1.26.0 le faisait, aux heures de travail) */
   return !!AND && !tel.local && !window.__onedriveTel;
 }
 const TEXTE_COUPE = 'OneDrive coupé sur ce téléphone';
@@ -9080,6 +9083,10 @@ async function copierRiche(html, texte) {
 
 /* ---- ligne d'état ---- */
 function texteEtat() {
+  if (pcloudActif()) {
+    if (C.saveErr) return '⚠ pCloud : ' + C.saveErr;
+    return (C.dirty ? 'Enregistrement… · ' : 'Enregistré · ') + 'pCloud';
+  }
   if (AND) {
     const b = backendTel();
     if (!b) return C.ouvert ? 'Pas encore de fichier · gardé dans l’appli' : 'Aucun fichier choisi';
@@ -9457,6 +9464,7 @@ const spBackend = {
 
 /** Nom du fichier de travail tel qu'il est vraiment (« Suivi tâches et régie.pdf », « taches.md »). */
 function nomDonnees() {
+  if (pcloudActif()) return nomPcloud(); /* 1.26 */
   if (!AND) return fichierPc.handle ? fichierPc.handle.name : (C.format === 'pdf' && A.fichierPdf) || A.fichier;
   const u = adresseEnLigne();
   if (u && !tel.directRate && !tel.local)
@@ -9562,6 +9570,7 @@ function messageErreur(e) {
 }
 
 function backendTel() {
+  if (pcloudActif()) return pcloudBackend; /* 1.26 */
   if (adresseEnLigne() && !tel.directRate && !tel.local) return spBackend;
   return tel.nom ? andBackend : null;
 }
@@ -9796,12 +9805,12 @@ function modifie() {
   modifie.t = setTimeout(enregistrer, 700);
 }
 function pret() {
-  return AND ? !!backendTel() : !!(fichierPc.handle && fichierPc.perm);
+  return AND ? !!backendTel() : pcloudActif() || !!(fichierPc.handle && fichierPc.perm);
 }
 async function enregistrer() {
   if (AND) C.backend = backendTel();
   else if (!pret()) return etat();
-  else C.backend = pcBackend;
+  else C.backend = pcloudActif() ? pcloudBackend : pcBackend;
   return syncSave();
 }
 
@@ -9887,7 +9896,7 @@ async function syncSave() {
     return;
   }
   C.saving = true;
-  occDebut('Synchronisation avec OneDrive…');
+  occDebut(libelleSynchro());
   try {
     let cur = await C.backend.read();
     if (matin.b) matin.b.lu = true;
@@ -10548,7 +10557,7 @@ async function chargerTel(frais = true, tirer = false) {
   try {
     if (C.dirty) await syncSave();
     else {
-      const t = await occupe('Synchronisation avec OneDrive…', () =>
+      const t = await occupe(libelleSynchro(), () =>
         frais && C.backend.fresh ? C.backend.fresh() : C.backend.read()
       );
       if (matin.b) matin.b.lu = true;
@@ -10793,6 +10802,7 @@ async function envoyerQuandMeme() {
 const DOUBLON_DELAI = 60e3;
 function ramasserDoublons(force) {
   /* une seule à la fois : tirer pendant le ramassage de l'ouverture attend la fin, puis repasse */
+  if (pcloudActif()) return Promise.resolve(0); /* 1.26 : pas de copies en double dans pCloud */
   const p = (ramasserDoublons.p || Promise.resolve()).catch(() => {}).then(() => (AND ? ramasser(force) : ramasserPc(force)));
   ramasserDoublons.p = p;
   return p;
@@ -11335,6 +11345,7 @@ function annoncerNouveautes() {
 async function demarrer(adaptateur) {
   A = adaptateur;
   C.appli = A.appli;
+  const pcRetour = retourPcloud(); /* 1.26 : retour de la connexion à pCloud (jeton dans l'adresse) */
   chargerVus();
   creerInterface();
   restaurer();
@@ -11362,8 +11373,14 @@ async function demarrer(adaptateur) {
     }
     verifierPage();
     verifierAppli();
-  } else await demarragePc();
+  } else if (pcloudActif()) await chargerPcloud();
+  else await demarragePc();
   etat();
+  if (pcRetour === 'refus') toast('Connexion à pCloud annulée');
+  else if (pcRetour === 'ok' || mem.get('pcloud-retour')) {
+    mem.set('pcloud-retour', null);
+    if (pcRetour === 'ok') reglerPcloud();
+  }
   annoncerNouveautes();
   livrerRecus();
   initBoite();
@@ -13105,10 +13122,384 @@ function poserFacade(page, f) {
   const t = '<template id="s-facade" data-tampon="' + (f.tampon || '') + '">' + (f.html || '') + '</template>';
   return page.slice(0, m.index) + t + page.slice(m.index + m[0].length);
 }
+/* socle/js/29-pcloud.js : le fichier de données dans le pCloud personnel de l'utilisateur (1.26, décision de François
+   du 16/12/2026). Pour le PC personnel et le téléphone : OneDrive est coupé au téléphone (1.25) et le PC personnel ne
+   doit pas y toucher. Le PC du bureau garde OneDrive (fichier par Edge), sans lien avec pCloud.
+
+   - Connexion : OAuth de pCloud, flux « implicite » (response_type=token) : pCloud renvoie sur la page de l'outil avec
+     le jeton dans l'adresse (#access_token=…&hostname=…). Le jeton n'expire pas ; il est gardé dans ce navigateur,
+     commun à la suite (clé officious-pcloud, même origine pour tous les outils). Le Compagnon garde les pages de pCloud
+     dans son écran (fabrication du 16/12/2026), sinon la connexion partirait dans Chrome.
+   - Fichier : un chemin par outil et par appareil (« /Officine/taches.md »), dans mem (« pcloud »).
+   - API : https://<hôte>/<méthode>?…&access_token=…, en GET ou en POST multipart : jamais d'en-tête, donc jamais de
+     requête préalable (pCloud ne déclare pas Authorization dans ses en-têtes CORS ; Access-Control-Allow-Origin : *).
+   - Version du fichier : le « hash » de stat (entier sur 64 bits : lu comme texte, JSON.parse l'arrondirait). Avant
+     d'écrire, stat : une autre version depuis la lecture → « conflit: », syncSave relit, fusionne, réécrit.
+   - Lecture du contenu : gettextfile ; à défaut, lien de téléchargement (getfilelink, refusé par pCloud pour une page
+     hors de ses domaines sans appli déclarée : constaté le 16/12, d'où gettextfile en premier).
+   - Pas de pièces jointes ni de fichiers voisins sur pCloud pour l'instant. */
+
+/* Client ID de l'appli pCloud de François (my.pcloud.com, espace développeur). Pas un secret : il est dans la page.
+   Tant qu'il est vide, la fenêtre le demande une fois (gardé dans ce navigateur, clé officious-pcloud-client). */
+const PCLOUD_CLIENT = '';
+const CLE_CLIENT = 'officious-pcloud-client';
+const CLE_PCLOUD = 'officious-pcloud';
+const PCLOUD_DOSSIER = '/Officine';
+const pcl = { hash: null /* version lue ou écrite en dernier ; '' : fichier absent à la lecture */ };
+
+function clientPcloud() {
+  let l = '';
+  try {
+    l = localStorage.getItem(CLE_CLIENT) || '';
+  } catch (e) {}
+  return window.__pcloudClient || PCLOUD_CLIENT || l;
+}
+/** Connexion de cet appareil : {jeton, hote} ou null. */
+function connexionPcloud() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLE_PCLOUD) || 'null');
+    return c && c.jeton ? c : null;
+  } catch (e) {
+    return null;
+  }
+}
+function cheminPcloud() {
+  return mem.get('pcloud', '');
+}
+/** Vrai si cet outil, sur cet appareil, lit et écrit son fichier dans pCloud. */
+function pcloudActif() {
+  return !!(location.protocol === 'https:' && cheminPcloud() && connexionPcloud());
+}
+function nomPcloud() {
+  return cheminPcloud().split('/').pop();
+}
+function dossierDe(chemin) {
+  return chemin.replace(/\/[^/]*$/, '') || '/';
+}
+
+/* ---- appels à l'API ---- */
+function erreurPcloud(d) {
+  const n = d.result;
+  if (n === 2009 || n === 2055 || n === 2002 || n === 2005)
+    return new Error('introuvable:' + (d.error || 'fichier introuvable'));
+  if (n === 1000 || n === 2000 || n === 2094 || n === 2095 || n === 2012)
+    return new Error('connexion:pCloud demande une nouvelle connexion');
+  return new Error('pcloud:' + (d.error || 'erreur ' + n));
+}
+/** JSON de pCloud, avec les « hash » gardés en texte (entiers sur 64 bits). */
+function jsonPcloud(t) {
+  return JSON.parse(String(t).replace(/("hash"\s*:\s*)(\d+)/g, '$1"$2"'));
+}
+async function apiPcloud(methode, params, corps) {
+  const c = connexionPcloud();
+  if (!c) throw new Error('connexion:pas de connexion à pCloud sur cet appareil');
+  const q = new URLSearchParams(Object.assign({}, params, { access_token: c.jeton }));
+  let r;
+  try {
+    r = await fetch('https://' + c.hote + '/' + methode + '?' + q, corps ? { method: 'POST', body: corps } : {});
+  } catch (e) {
+    throw new Error('reseau:pCloud injoignable (hors connexion\u00a0?)');
+  }
+  const t = await r.text();
+  let d;
+  try {
+    d = jsonPcloud(t);
+  } catch (e) {
+    throw new Error('pcloud:réponse illisible (' + r.status + ')');
+  }
+  if (d.result !== 0) throw erreurPcloud(d);
+  return d;
+}
+/** Contenu du fichier, en texte (UTF-8 : un PDF discret aussi, 25-pdf.js). */
+async function contenuPcloud(chemin) {
+  const c = connexionPcloud();
+  if (!c) throw new Error('connexion:pas de connexion à pCloud sur cet appareil');
+  const q = new URLSearchParams({ path: chemin, contenttype: 'text/plain; charset=utf-8', access_token: c.jeton });
+  let r = null;
+  try {
+    r = await fetch('https://' + c.hote + '/gettextfile?' + q);
+  } catch (e) {
+    throw new Error('reseau:pCloud injoignable (hors connexion\u00a0?)');
+  }
+  const type = r.headers.get('content-type') || '';
+  if (r.ok && !/json/i.test(type)) return new TextDecoder('utf-8').decode(await r.arrayBuffer());
+  const t = await r.text();
+  let d = null;
+  try {
+    d = jsonPcloud(t);
+  } catch (e) {}
+  /* fichier absent, connexion à refaire : c'est dit ; toute autre réponse (méthode refusée…) : lien de téléchargement */
+  if (d && d.result !== 0 && /^(introuvable|connexion):/.test(erreurPcloud(d).message)) throw erreurPcloud(d);
+  const l = await apiPcloud('getfilelink', { path: chemin });
+  const r2 = await fetch('https://' + l.hosts[0] + l.path);
+  if (!r2.ok) throw new Error('pcloud:lecture impossible (' + r2.status + ')');
+  return new TextDecoder('utf-8').decode(await r2.arrayBuffer());
+}
+async function hashPcloud(chemin) {
+  try {
+    return String((await apiPcloud('stat', { path: chemin })).metadata.hash);
+  } catch (e) {
+    if (/^introuvable:/.test(e.message)) return '';
+    throw e;
+  }
+}
+
+/* ---- le backend ---- */
+const pcloudBackend = {
+  async read() {
+    const chemin = cheminPcloud();
+    /* stat avant le contenu : si le fichier change entre les deux, la version retenue est la plus ancienne, et
+       l'écriture suivante relira (conflit) au lieu d'écraser */
+    const h = await hashPcloud(chemin);
+    const t = h ? await contenuPcloud(chemin) : '';
+    pcl.hash = h;
+    return lireDonnees(t, nomPcloud());
+  },
+  async write(t) {
+    gardeEcriture();
+    const chemin = cheminPcloud(),
+      nom = nomPcloud();
+    if (pcl.hash != null) {
+      const h = await hashPcloud(chemin);
+      if (h !== pcl.hash) throw new Error('conflit:le fichier a changé dans pCloud depuis la lecture');
+    }
+    const donnees = ecrireDonnees(t, nom);
+    const fd = new FormData();
+    fd.append('file', new Blob([donnees], { type: 'application/octet-stream' }), nom);
+    const d = await apiPcloud(
+      'uploadfile',
+      { path: dossierDe(chemin), filename: nom, nopartial: 1, renameifexists: 0 },
+      fd
+    );
+    const m = (d.metadata && d.metadata[0]) || {};
+    pcl.hash = m.hash != null ? String(m.hash) : await hashPcloud(chemin);
+  },
+  async changedSince() {
+    return (await hashPcloud(cheminPcloud())) !== pcl.hash;
+  },
+  pcloud: true
+};
+
+/** Au démarrage, au PC : lire le fichier de pCloud (la copie de secours est déjà affichée). */
+async function chargerPcloud() {
+  C.backend = pcloudBackend;
+  try {
+    if (C.dirty) return await enregistrer();
+    const t = await occupe(libelleSynchro(), () => pcloudBackend.read());
+    if (t.trim() && t !== C.baseText && !staleEcho(t)) {
+      if (lostAncestor(t)) {
+        C.dirty = true;
+        return await syncSave();
+      }
+      journal('lu', { fichier: hash8(t), depuis: 'pCloud' });
+      C.ouvert = true;
+      A.appliquer(A.parse(t));
+      C.baseText = t;
+      if (A.apresChargement) A.apresChargement();
+      backup();
+    }
+    C.saveErr = null;
+    C.savedAt = Date.now();
+  } catch (e) {
+    C.saveErr = messageErreur(e) || sansCode(e);
+  }
+  etat();
+}
+function libelleSynchro() {
+  return C.backend === pcloudBackend ? 'Synchronisation avec pCloud…' : 'Synchronisation avec OneDrive…';
+}
+
+/* ---- connexion (OAuth implicite) ---- */
+function adresseRetour() {
+  return location.origin + location.pathname;
+}
+function seConnecterPcloud() {
+  const champ = $s('#s-pcClient');
+  if (champ && !champ.closest('[hidden]') && champ.value.trim())
+    try {
+      localStorage.setItem(CLE_CLIENT, champ.value.trim());
+    } catch (e) {}
+  const id = clientPcloud();
+  if (!id) return toast('Il faut d’abord le Client ID de ton appli pCloud');
+  mem.set('pcloud-retour', 1); /* au retour, la fenêtre pCloud se rouvre pour choisir le fichier */
+  location.href =
+    'https://my.pcloud.com/oauth2/authorize?' +
+    new URLSearchParams({ client_id: id, response_type: 'token', redirect_uri: adresseRetour(), state: C.appli });
+}
+/** Retour de pCloud : le jeton est dans l'adresse (#access_token=…). Il est gardé, puis retiré de l'adresse. */
+function retourPcloud() {
+  const h = location.hash || '';
+  if (!/[#&](access_token|error)=/.test(h)) return '';
+  const p = new URLSearchParams(h.slice(1));
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+  if (p.get('error')) {
+    journal('pCloud\u00a0: connexion refusée', { erreur: p.get('error') });
+    return 'refus';
+  }
+  const hote = /^[a-z0-9.-]+\.pcloud\.com$/i.test(p.get('hostname') || '')
+    ? p.get('hostname')
+    : p.get('locationid') === '2'
+      ? 'eapi.pcloud.com'
+      : 'api.pcloud.com';
+  try {
+    localStorage.setItem(CLE_PCLOUD, JSON.stringify({ jeton: p.get('access_token'), hote }));
+  } catch (e) {}
+  journal('pCloud\u00a0: connecté', { hôte: hote });
+  return 'ok';
+}
+function deconnecterPcloud() {
+  try {
+    localStorage.removeItem(CLE_PCLOUD);
+  } catch (e) {}
+  journal('pCloud\u00a0: déconnecté');
+  quitterPcloud(true);
+}
+/** Cet outil, sur cet appareil, cesse d'utiliser pCloud (le fichier de pCloud n'est pas touché). */
+function quitterPcloud(muet) {
+  const avait = !!cheminPcloud();
+  mem.set('pcloud', null);
+  pcl.hash = null;
+  if (C.backend === pcloudBackend) C.backend = null;
+  if (AND) C.backend = backendTel();
+  else if (fichierPc.handle) C.backend = pcBackend;
+  if (avait && !muet) toast(A.titre + ' n’utilise plus pCloud sur cet appareil');
+  etat();
+  peindrePcloud();
+}
+
+/** Brancher le fichier de pCloud : créé avec l'état affiché s'il n'existe pas, sinon fusionné avec lui. Puis relu et
+    comparé à ce qui a été écrit (premier essai d'une connexion : on veut le savoir tout de suite). */
+async function utiliserPcloud(chemin) {
+  chemin = normaliserChemin(chemin);
+  if (!chemin)
+    return toast('Chemin incomplet\u00a0: il faut un nom de fichier («\u00a0/Officine/' + nomParDefaut() + '\u00a0»)');
+  try {
+    await occupe('Connexion à pCloud…', async () => {
+      await apiPcloud('createfolderifnotexists', { path: dossierDe(chemin) });
+      const h = await hashPcloud(chemin);
+      mem.set('pcloud', chemin);
+      C.backend = pcloudBackend;
+      pcl.hash = null;
+      /* 1.26.1 : rien d'ouvert ici (PC personnel la première fois) : le fichier de pCloud est seulement lu */
+      if (h && !C.ouvert) return (utiliserPcloud.lu = true);
+      if (!h) {
+        C.nouveau = true;
+        C.baseText = null;
+      } else C.baseText = null; /* fusion à partir de rien : rien de ce qui est ici ni là-bas ne se perd */
+      C.dirty = true;
+      C.ouvert = true;
+    });
+    if (utiliserPcloud.lu) {
+      utiliserPcloud.lu = false;
+      C.baseText = null;
+      await chargerPcloud();
+      if (C.saveErr) throw new Error(C.saveErr);
+      journal('pCloud\u00a0: fichier branché', { fichier: chemin, lu: 'seulement' });
+      toast(A.titre + ' lit et enregistre maintenant dans pCloud\u00a0: ' + chemin, null, null, 6000);
+      etat();
+      return peindrePcloud();
+    }
+    await syncSave();
+    if (C.saveErr) throw new Error(C.saveErr);
+    const relu = await pcloudBackend.read();
+    if (relu !== C.baseText) {
+      journal('pCloud\u00a0: relecture différente', { écrit: hash8(C.baseText || ''), relu: hash8(relu) });
+      throw new Error('le fichier relu dans pCloud n’est pas celui écrit');
+    }
+    journal('pCloud\u00a0: fichier branché', { fichier: chemin });
+    toast(A.titre + ' enregistre maintenant dans pCloud\u00a0: ' + chemin, null, null, 6000);
+  } catch (e) {
+    toast('pCloud\u00a0: ' + sansCode(e), null, null, 8000);
+  }
+  etat();
+  peindrePcloud();
+}
+function nomParDefaut() {
+  return AND && tel.nom ? tel.nom : nomDonnees();
+}
+function normaliserChemin(s) {
+  let c = String(s || '')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/');
+  if (!c) return '';
+  if (c[0] !== '/') c = '/' + c;
+  if (/\/$/.test(c)) c += nomParDefaut();
+  return /\/[^/]+\.[a-z0-9]+$/i.test(c) ? c : '';
+}
+
+/* ---- fenêtre « pCloud » (menu de l'outil : socle.reglerPcloud()) ---- */
+function creerFenetrePcloud() {
+  const d = document.createElement('dialog');
+  d.id = 's-pcloud';
+  d.className = 's-dialogue';
+  d.setAttribute('aria-label', 'pCloud');
+  d.innerHTML = `<h2>pCloud</h2>
+    <p id="s-pcEtat" class="s-aide"></p>
+    <div id="s-pcAppli" hidden>
+      <label for="s-pcClient" class="s-aide">Client ID de ton appli pCloud</label>
+      <input id="s-pcClient" spellcheck="false" autocomplete="off">
+    </div>
+    <div id="s-pcFichier" hidden>
+      <label for="s-pcChemin" class="s-aide">Fichier dans ton pCloud</label>
+      <input id="s-pcChemin" spellcheck="false" autocomplete="off">
+      <p class="s-aide">S’il n’existe pas, il est créé avec ce qui est affiché ici. S’il existe, les deux sont fusionnés&nbsp;: rien ne se perd.</p>
+    </div>
+    <form method="dialog" class="s-pied">
+      <button value="fermer">Fermer</button>
+      <button id="s-pcQuitter" value="quitter" hidden>Ne plus utiliser pCloud ici</button>
+      <button id="s-pcDeco" value="deco" hidden>Se déconnecter</button>
+      <button id="s-pcCo" class="s-primaire" value="co" hidden>Se connecter à pCloud</button>
+      <button id="s-pcOk" class="s-primaire" value="ok" hidden>Utiliser ce fichier</button>
+    </form>`;
+  document.body.append(d);
+  $s('#s-pcCo', d).onclick = ev => {
+    ev.preventDefault();
+    seConnecterPcloud();
+  };
+  $s('#s-pcOk', d).onclick = () => utiliserPcloud($s('#s-pcChemin', d).value);
+  $s('#s-pcDeco', d).onclick = () => deconnecterPcloud();
+  $s('#s-pcQuitter', d).onclick = () => quitterPcloud();
+  return d;
+}
+function peindrePcloud() {
+  const d = $s('#s-pcloud');
+  if (!d) return;
+  const c = connexionPcloud(),
+    ch = cheminPcloud();
+  $s('#s-pcEtat', d).textContent = !c
+    ? 'Pas de connexion à pCloud sur cet appareil. Une fois connecté, ' +
+      A.titre +
+      ' lit et enregistre son fichier dans ton pCloud, à toute heure.'
+    : ch
+      ? 'Connecté. ' + A.titre + ' enregistre dans ' + ch + '.'
+      : 'Connecté. Choisis le fichier de ' + A.titre + ' dans ton pCloud.';
+  $s('#s-pcAppli', d).hidden = !!c || !!(window.__pcloudClient || PCLOUD_CLIENT);
+  $s('#s-pcClient', d).value = clientPcloud();
+  $s('#s-pcFichier', d).hidden = !c || !!ch;
+  $s('#s-pcOk', d).hidden = !c || !!ch;
+  $s('#s-pcCo', d).hidden = !!c;
+  $s('#s-pcDeco', d).hidden = !c;
+  $s('#s-pcQuitter', d).hidden = !ch;
+  if (c && !ch) $s('#s-pcChemin', d).value = PCLOUD_DOSSIER + '/' + nomParDefaut();
+}
+/** 1.26.1 : seulement depuis la page publiée (PC personnel, Compagnon). La page du PC du bureau, ouverte depuis le
+    disque (file:), n'y touche jamais : le PC du bureau reste sur OneDrive. */
+function pcloudPossible() {
+  return location.protocol === 'https:';
+}
+function reglerPcloud() {
+  if (!pcloudPossible()) return toast('pCloud ne se règle que depuis la page en ligne (PC personnel ou téléphone)');
+  const d = $s('#s-pcloud') || creerFenetrePcloud();
+  peindrePcloud();
+  d.showModal();
+}
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.25.2',
+  version: '1.26.2',
   demarrer,
   /* fichier */
   modifie,
@@ -13120,6 +13511,15 @@ return {
   actualiser,
   reglerEnLigne,
   reglerOutils,
+  /* pCloud (1.26) : fenêtre de connexion et de choix du fichier ; actif : cet outil enregistre dans pCloud ici */
+  reglerPcloud,
+  get pcloud() {
+    return pcloudActif();
+  },
+  /* 1.26.1 : page publiée (https) : l'outil peut proposer pCloud ; jamais sur la page du PC du bureau (file:) */
+  get pcloudPossible() {
+    return pcloudPossible();
+  },
   /* fichiers discrets (1.19) : au PC, menu ⋯ de l'outil */
   passerAuPdf,
   fusionnerCopie,
@@ -13162,7 +13562,7 @@ return {
   reglerSynchroLibre,
   basculerSynchroLibre: basculerLibre /* avec le message qui dit ce qui vaut désormais */,
   get enDirect() {
-    return AND && C.backend === spBackend;
+    return AND && C.backend === spBackend; /* accès direct à OneDrive seulement (1.26.2 : pas pCloud) */
   },
   get enCours() {
     return C.saving;
@@ -13266,7 +13666,11 @@ return {
     versionVueDe,
     versionsVues,
     copiesPc,
-    ramasserPc
+    ramasserPc,
+    pcloudBackend,
+    pcl,
+    utiliserPcloud,
+    retourPcloud
   }
 };
 })();
@@ -21464,7 +21868,12 @@ $('#expBtn').onclick = e => exportCopy(e.target);
     e.stopPropagation();
     if (!m.hidden) return fermer();
     /* 3.20 (socle 1.19) : « Passer au PDF… » tant que le fichier ouvert est en .md, pas avant ni après */
-    $('#pdfBtn').hidden = !(hasFS && socle.ouvert && socle.format === 'md');
+    $('#pdfBtn').hidden = !(hasFS && socle.ouvert && socle.format === 'md') || socle.pcloud;
+    /* 3.28 (socle 1.26) : pCloud, seulement sur la page en ligne (PC personnel), jamais au PC du bureau ; une fois
+       branché, ouvrir, créer, fusionner une copie n'ont plus d'objet sur ce PC */
+    $('#pcloudBtn').hidden = !socle.pcloudPossible;
+    $('#pcloudBtn').textContent = socle.pcloud ? 'pCloud (actif)…' : 'pCloud…';
+    $('#openBtn').hidden = $('#newBtn').hidden = $('#fusBtn').hidden = socle.pcloud;
     m.hidden = false;
     mb.setAttribute('aria-expanded', 'true');
     socle.couche(m, fermer);
@@ -21913,6 +22322,7 @@ function showBanner(kind) {
     span('Où ranger ta liste ?');
     btn('Créer un fichier…', newFile, true);
     btn('Ouvrir un fichier existant…', openFile);
+    if (socle.pcloudPossible) btn('Fichier dans pCloud…', () => socle.reglerPcloud());
   } else {
     span(
       'Ce navigateur ne sait pas écrire dans un fichier : la liste est gardée dans le navigateur. Ouvre cette page avec Edge ou Chrome.'
@@ -21924,6 +22334,7 @@ $('#openBtn').onclick = () => (hasFS ? openFile() : toast('Ouvre cette page avec
 /* fichiers discrets (3.20, socle 1.19) : copie en double fusionnée à la main ; bascule du fichier de travail en PDF */
 $('#fusBtn').onclick = () => (hasFS ? socle.fusionnerCopie() : toast('Ouvre cette page avec Edge ou Chrome'));
 $('#pdfBtn').onclick = () => socle.passerAuPdf();
+$('#pcloudBtn').onclick = () => socle.reglerPcloud();
 $('#newBtn').onclick = () => (hasFS ? newFile() : exportMd());
 
 /* ⚙ : une période de congés (du … au …), retirable */
@@ -22342,7 +22753,7 @@ function mLoad(text, meta) {
 function mInfo() {
   const el = $('#mInfo');
   if (AND) {
-    if (!socle.nomFichier && !socle.enDirect) {
+    if (!socle.nomFichier && !socle.enDirect && !socle.pcloud) {
       el.textContent = 'aucun fichier choisi';
       el.className = '';
       return;
@@ -23082,6 +23493,18 @@ $('#mTabs').addEventListener('click', e => {
    ou 'appli' (« Compagnon Android », l'appli du téléphone, à installer ; v = numéro de fabrication, affiché 1.v). Noms toujours en entier.
    d = date et heure de publication (heure de Paris), les plus récentes en premier. À compléter à chaque publication. */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 23:45',
+    type: 'web',
+    v: '3.38.53',
+    t: 'Le fichier dans pCloud',
+    items: [
+      'Sur le téléphone (menu ⋮ → Plus d’options → «\u00a0pCloud…\u00a0») et sur ton PC personnel (menu ⋯ → «\u00a0pCloud…\u00a0», ou «\u00a0Fichier dans pCloud…\u00a0» à l’accueil)\u00a0: une fois connecté à ton pCloud, Tâches y lit et y enregistre sa liste, à toute heure, et les deux appareils restent synchronisés.',
+      'La première fois, au téléphone, le fichier est créé avec ce que le téléphone a gardé. S’il existe déjà dans pCloud, les deux sont fusionnés\u00a0: rien ne se perd.',
+      'Les pièces jointes ne vont pas encore dans pCloud\u00a0: le fichier reste sur le téléphone, avec son lien dans la tâche.',
+      'Le PC du bureau n’est pas concerné\u00a0: il reste sur OneDrive, sans lien avec pCloud.'
+    ]
+  },
   {
     d: '2026-12-16 00:20',
     type: 'web',
@@ -27642,8 +28065,9 @@ const mFichierRecu = info => {
   for (const h of items.filter(x => x.kind === 'h')) opt(h.id, h.text);
   sel.value = idx(mState.sec) >= 0 ? mState.sec : '';
   $('#tNoteTx').value = $('#tTitle').value;
-  $('#tHelp').textContent =
-    socle.enDirect
+  $('#tHelp').textContent = socle.pcloud
+    ? 'Le fichier reste sur le téléphone, avec un lien dans la tâche\u00a0: les pièces jointes ne vont pas encore dans pCloud.'
+    : socle.enDirect
       ? 'Le fichier sera rangé tout seul dans «\u00a0Documents\u00a0», à côté de ' + socle.nomDonnees + ' (hors des heures de travail\u00a0: à la reprise).'
       : 'Le fichier sera confié à OneDrive\u00a0: choisis-y le dossier «\u00a0Documents\u00a0», à côté de ' + socle.nomDonnees + ', sans changer son nom.';
   mAttPanel('new');
@@ -27721,7 +28145,8 @@ async function mAttSave(joinId, noteId) {
   let rel = null,
     key = null;
   /* Compagnon 2.3 et plus, accès direct : le fichier part tout seul dans « Documents » (maintenant, ou à la reprise des heures de travail) */
-  if (socle.enDirect)
+  /* 3.28 : avec pCloud aussi, le fichier est gardé sur le téléphone (rien ne part dans OneDrive, coupé) */
+  if (socle.enDirect || socle.pcloud)
     try {
       key = await andCallRaw('keepFile', name);
       rel = PJ_DIR + '/' + pjClean(name);
@@ -27783,6 +28208,10 @@ async function mAttSave(joinId, noteId) {
     return;
   }
   pjQueue(q => q.push({ key, rel, id: tid }));
+  if (socle.pcloud) {
+    toast(what + '\u00a0; il reste sur le téléphone (pas encore de pièces jointes dans pCloud)', 5000);
+    return;
+  }
   if (offHours()) {
     toast(what + (socle.onedriveCoupe ? '\u00a0; il reste sur le téléphone (OneDrive coupé)' : '\u00a0; il partira dans OneDrive ' + nextWorkTxt()), 5000);
     return;
@@ -27825,7 +28254,7 @@ function compNom(fab, nom) {
   return nom && /\./.test(nom) ? nom : 'fabrication ' + fab;
 }
 function mVerLines() {
-  return ['Application web : v' + WEB_V + (socle.enDirect ? '' : ' (copie pour le PC : avec l’adresse en ligne)'), mVerTxt || '']
+  return ['Application web : v' + WEB_V + (socle.enDirect || socle.pcloud ? '' : ' (copie pour le PC : avec l’adresse en ligne)'), mVerTxt || '']
     .filter(Boolean)
     .join('\n');
 }
@@ -27879,7 +28308,9 @@ function initMobile() {
   $('#mMenuBtn').onclick = () => {
     {
       /* état de la synchronisation, en une carte : enregistré / en pause (et envoyer quand même) / erreur */
-      const coupe = socle.onedriveCoupe /* socle 1.25 : OneDrive coupé au téléphone */,
+      /* socle 1.25 : OneDrive coupé au téléphone ; 3.38 : avec pCloud, le fichier s'enregistre quand même (à toute heure) */
+      const pcl = socle.pcloud,
+        coupe = socle.onedriveCoupe && !pcl,
         off = offHours(),
         s1 = $('#oSync1'),
         sy = $('#oSync'),
@@ -27912,7 +28343,7 @@ function initMobile() {
                 ? 'Synchronisé hors des heures, jusqu’à ' + socle.texteReprise()
                 : dirty || socle.enCours
                 ? 'Enregistrement…'
-                : 'À jour' + (savedAt ? ' · enregistré ' + mAgo(savedAt) : '');
+                : 'À jour' + (pcl ? ' dans pCloud' : '') + (savedAt ? ' · enregistré ' + mAgo(savedAt) : '');
       s1.append(ic, tx);
       $('#oOff').hidden = !off;
       if (coupe)
@@ -27924,8 +28355,8 @@ function initMobile() {
           ? 'Tes modifications sont gardées sur le téléphone et partiront à ce moment-là.'
           : 'Rien n’est lu ni envoyé hors des heures de travail.';
       $('#oForce').hidden = !(off && AND && mName) || coupe;
-      $('#oLibreW').hidden = !(AND && mName) || coupe;
-      $('#oLibreW').style.display = coupe ? 'none' : ''; /* .mswitch passe outre [hidden] */
+      $('#oLibreW').hidden = !(AND && mName) || coupe || pcl;
+      $('#oLibreW').style.display = coupe || pcl ? 'none' : ''; /* .mswitch passe outre [hidden] */
       $('#oLibre').checked = socle.synchroLibre;
       /* allumé, la carte dit déjà jusqu'à quand (une information, une place) */
       $('#oLibreTxt').textContent = libre
@@ -27940,8 +28371,10 @@ function initMobile() {
     $('#oAdv').open = false;
     $('#oNews').classList.toggle('dot', newsUnseen().length > 0);
     $('#oUpdate').hidden = !AND;
-    $('#oFile').hidden = !AND;
-    $('#oSp').hidden = !AND;
+    $('#oSp').hidden = !AND || socle.pcloud;
+    $('#oFile').hidden = !AND || socle.pcloud;
+    $('#oPcloud').hidden = !socle.pcloudPossible;
+    $('#oPcloud').textContent = socle.pcloud ? 'pCloud (actif)…' : 'pCloud…';
     $('#oSp').textContent = socle.enDirect ? 'Adresse en ligne de ' + socle.nomDonnees + ' (accès direct)' : 'Accès direct à OneDrive…';
     const saveErr2 = socle.erreur,
       savedAt2 = socle.enregistreA;
@@ -27950,7 +28383,7 @@ function initMobile() {
           mName ? 'Fichier\u00a0: ' + mName + (fileTag() ? ' ' + fileTag() : '') : '',
           savedAt2 && !saveErr2 ? 'enregistré ' + mAgo(savedAt2) : '',
           saveErr2 ? 'non enregistré\u00a0: ' + saveErr2 : '',
-          socle.enDirect ? 'accès direct' : mName ? 'via l’appli OneDrive' : ''
+          socle.pcloud ? 'dans pCloud' : socle.enDirect ? 'accès direct' : mName ? 'via l’appli OneDrive' : ''
         ]
           .filter(Boolean)
           .join(' · ') +
@@ -28031,6 +28464,10 @@ function initMobile() {
   $('#oFile').onclick = () => {
     $('#mMenu').close();
     mPick();
+  };
+  $('#oPcloud').onclick = () => {
+    $('#mMenu').close();
+    socle.reglerPcloud();
   };
   $('#oSp').onclick = () => {
     $('#mMenu').close();
@@ -30566,7 +31003,8 @@ async function demarrerTaches() {
     surEtat: () => {
       const avant = mName;
       /* 3.27.32 : en accès direct, le fichier lu (le PDF), pas celui choisi un jour dans l'appli OneDrive (taches.md) */
-      mName = (socle.enDirect ? socle.nomDonnees : socle.nomFichier) || null;
+      mName = (socle.enDirect || socle.pcloud ? socle.nomDonnees : socle.nomFichier) || null;
+      if (!MOBILE && socle.pcloud && socle.ouvert) hideBanner(); /* 3.28 : branché sur pCloud au PC personnel */
       if (MOBILE) {
         if (mName !== avant) mRender();
         else if (typeof mInfo === 'function') mInfo();
@@ -30603,7 +31041,7 @@ async function demarrerTaches() {
   }
   if (!MOBILE) {
     if (!hasFS) showBanner('nofs');
-    else if (!socle.nomFichier) showBanner('choose');
+    else if (!socle.nomFichier && !socle.pcloud) showBanner('choose');
   }
   setStatus();
 }
