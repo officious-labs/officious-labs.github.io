@@ -9,6 +9,7 @@
 <!--
   Page de l'icône « Officine » du Compagnon (15/12/2026, demande de François) : l'appli elle-même, pas un outil.
   Écrite à la main, sans socle ni fichier de données : version installée et publiée, « Mettre à jour », outils affichés.
+  En tête, une tuile par outil affiché, qui l'ouvre (hub, 16/12/2026).
   Elle parle au Compagnon par le même pont que les outils (request / compagnonReply) et n'appelle jamais OneDrive.
   Embarquée dans l'appli à chaque fabrication (meta officious-appli), pour s'ouvrir aussi hors connexion.
 -->
@@ -82,6 +83,18 @@ button.primaire.appel { animation: appel 2.4s ease-in-out infinite; }
 .bascule input:checked + span::after { transform: translateX(18px); }
 .bascule input:disabled + span { opacity: .45; }
 .aide { color: var(--pale); font-size: 13px; margin: 10px 2px 0; }
+.hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.hub button {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px 8px; min-height: 0;
+  border: 0; background: none; border-radius: 16px; font-weight: 600; font-size: 14px;
+}
+.hub button:active { background: var(--accent-pale); transform: scale(.94); }
+.hub .tuile {
+  width: 64px; height: 64px; border-radius: 18px; background: #fff; border: 1px solid var(--filet); box-shadow: var(--ombre);
+  display: grid; place-items: center; overflow: hidden;
+}
+.hub .tuile svg { width: 64px; height: 64px; }
+.hub .vide { color: var(--pale); font-size: 14px; grid-column: 1 / -1; margin: 4px 2px; }
 .ailleurs { text-align: center; color: var(--gris); padding: 40px 10px; }
 #toast {
   position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0;
@@ -107,6 +120,11 @@ button.primaire.appel { animation: appel 2.4s ease-in-out infinite; }
   </header>
 
   <div id="contenu" hidden>
+    <section>
+      <h2>Ouvrir</h2>
+      <div class="hub" id="hub"></div>
+    </section>
+
     <section id="version">
       <h2>Version</h2>
       <dl>
@@ -222,12 +240,34 @@ async function mettreAJour() {
   }
 }
 
+/* ---- hub : une tuile par outil affiché, qui l'ouvre (16/12/2026) ---- */
+const ICONES_OUTILS = {"saison": "<svg viewBox=\"0 0 108 108\" aria-hidden=\"true\"><g transform=\"translate(18.8 18.8) scale(1.1 1.1)\"><path d=\"M12,13h5a2,2 0 0 1 2,2v6a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-6a2,2 0 0 1 2,-2z\" fill=\"#215E99\"/><path d=\"M26,15h25a3,3 0 0 1 0,6h-25a3,3 0 0 1 0,-6z\" fill=\"#215E99\" fill-opacity=\"0.35\"/><path d=\"M12,27h5a2,2 0 0 1 2,2v6a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-6a2,2 0 0 1 2,-2z\" fill=\"#C8102E\"/><path d=\"M26,29h19a3,3 0 0 1 0,6h-19a3,3 0 0 1 0,-6z\" fill=\"#C8102E\" fill-opacity=\"0.35\"/><path d=\"M12,41h5a2,2 0 0 1 2,2v6a2,2 0 0 1 -2,2h-5a2,2 0 0 1 -2,-2v-6a2,2 0 0 1 2,-2z\" fill=\"#3A7C22\"/><path d=\"M26,43h23a3,3 0 0 1 0,6h-23a3,3 0 0 1 0,-6z\" fill=\"#3A7C22\" fill-opacity=\"0.35\"/></g></svg>", "taches": "<svg viewBox=\"0 0 108 108\" aria-hidden=\"true\"><path d=\"M34.5,31.5h39.0a3.5,3.5 0 0 1 3.5,3.5v6.0a3.5,3.5 0 0 1 -3.5,3.5h-39.0a3.5,3.5 0 0 1 -3.5,-3.5v-6.0a3.5,3.5 0 0 1 3.5,-3.5z\" fill=\"#2F6F5E\"/><path d=\"M39.2,35.8h21.6a1.2,1.2 0 0 1 1.2,1.2v0.0a1.2,1.2 0 0 1 -1.2,1.2h-21.6a1.2,1.2 0 0 1 -1.2,-1.2v-0.0a1.2,1.2 0 0 1 1.2,-1.2z\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><path d=\"M39.2,39.8h12.6a1.2,1.2 0 0 1 1.2,1.2v0.0a1.2,1.2 0 0 1 -1.2,1.2h-12.6a1.2,1.2 0 0 1 -1.2,-1.2v-0.0a1.2,1.2 0 0 1 1.2,-1.2z\" fill=\"#FFFFFF\" fill-opacity=\"0.55\"/><path d=\"M34.5,47.5h39.0a3.5,3.5 0 0 1 3.5,3.5v6.0a3.5,3.5 0 0 1 -3.5,3.5h-39.0a3.5,3.5 0 0 1 -3.5,-3.5v-6.0a3.5,3.5 0 0 1 3.5,-3.5z\" fill=\"#2F6F5E\"/><path d=\"M35.9,49.9h4.199999999999999a2,2 0 0 1 2,2v4.199999999999999a2,2 0 0 1 -2,2h-4.199999999999999a2,2 0 0 1 -2,-2v-4.199999999999999a2,2 0 0 1 2,-2z\" fill=\"#FFFFFF\" stroke=\"#1E4A3E\" stroke-width=\"1.3\"/><path d=\"M47.2,52.8h19.6a1.2,1.2 0 0 1 1.2,1.2v0.0a1.2,1.2 0 0 1 -1.2,1.2h-19.6a1.2,1.2 0 0 1 -1.2,-1.2v-0.0a1.2,1.2 0 0 1 1.2,-1.2z\" fill=\"#FFFFFF\" fill-opacity=\"0.55\"/><path d=\"M34.5,63.5h39.0a3.5,3.5 0 0 1 3.5,3.5v6.0a3.5,3.5 0 0 1 -3.5,3.5h-39.0a3.5,3.5 0 0 1 -3.5,-3.5v-6.0a3.5,3.5 0 0 1 3.5,-3.5z\" fill=\"#2F6F5E\" fill-opacity=\"0.45\"/><path d=\"M35.6,65.4h4.799999999999999a2.2,2.2 0 0 1 2.2,2.2v4.799999999999999a2.2,2.2 0 0 1 -2.2,2.2h-4.799999999999999a2.2,2.2 0 0 1 -2.2,-2.2v-4.799999999999999a2.2,2.2 0 0 1 2.2,-2.2z\" fill=\"#2F6F5E\"/><path d=\"M35.9,70l1.5,1.6l2.9,-3.2\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M47.2,68.8h15.6a1.2,1.2 0 0 1 1.2,1.2v0.0a1.2,1.2 0 0 1 -1.2,1.2h-15.6a1.2,1.2 0 0 1 -1.2,-1.2v-0.0a1.2,1.2 0 0 1 1.2,-1.2z\" fill=\"#FFFFFF\" fill-opacity=\"0.55\"/></svg>", "contrepoint": "<svg viewBox=\"0 0 108 108\" aria-hidden=\"true\"><g transform=\"translate(18.8 18.8) scale(1.1 1.1)\"><path d=\"M12,12h20a3,3 0 0 1 3,3v5a3,3 0 0 1 -3,3h-20a3,3 0 0 1 -3,-3v-5a3,3 0 0 1 3,-3z\" fill=\"#0B7285\"/><path d=\"M32,26.5h20a3,3 0 0 1 3,3v5a3,3 0 0 1 -3,3h-20a3,3 0 0 1 -3,-3v-5a3,3 0 0 1 3,-3z\" fill=\"#0B7285\" fill-opacity=\"0.55\"/><path d=\"M18,41h24a3,3 0 0 1 3,3v5a3,3 0 0 1 -3,3h-24a3,3 0 0 1 -3,-3v-5a3,3 0 0 1 3,-3z\" fill=\"#0B7285\" fill-opacity=\"0.3\"/></g></svg>"};
+function hub(L) {
+  const h = $('#hub');
+  h.innerHTML = '';
+  const vus = L.filter(o => o.visible);
+  if (!vus.length) { h.innerHTML = '<p class="vide">Aucun outil affiché.</p>'; return; }
+  for (const o of vus) {
+    const b = document.createElement('button');
+    b.innerHTML = '<span class="tuile">' + (ICONES_OUTILS[o.appli] || '') + '</span><span></span>';
+    b.lastChild.textContent = o.titre;
+    b.dataset.appli = o.appli;
+    b.onclick = async () => {
+      vibrer();
+      try { await pont('ouvrirOutil', o.appli); }
+      catch (e) { toast(/inconnue/.test(e.message) ? 'Mets d’abord l’appli à jour' : sansCode(e)); }
+    };
+    h.append(b);
+  }
+}
+
 /* ---- outils affichés ---- */
 async function outils() {
   let L;
   try { L = JSON.parse(await pont('outils')); } catch (e) { return toast(sansCode(e)); }
   const ul = $('#outils');
   ul.innerHTML = '';
+  hub(L);
   const visibles = () => L.filter(o => o.visible).length;
   const regler = () => {
     /* la dernière icône visible reste : sa case est grisée (le Compagnon le refuse de toute façon) */
@@ -254,6 +294,7 @@ async function outils() {
       try {
         await pont('afficherOutil', JSON.stringify({ appli: o.appli, visible: c.checked }));
         o.visible = c.checked;
+        hub(L);
         toast(o.titre + NB + ': icône ' + (c.checked ? 'affichée' : 'masquée'));
       } catch (e) {
         c.checked = !c.checked;

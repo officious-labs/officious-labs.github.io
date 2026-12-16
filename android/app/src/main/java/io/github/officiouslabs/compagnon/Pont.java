@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
  * Méthodes sans écran : name, local, read, write, spRead, spWrite, spCreate, spList, spRecycle, spUpload, dropKept,
  * outils, afficherOutil, version, versionNom, checkUpdate, mode, synchroFinie, synchroMatin.
  * Méthodes de l'écran : pick, create, spLogin, paste, copy, haptic, print, saveAs, saveBytes, saveAttachment, saveAttachmentAs,
- * sendToOneDrive, keepFile, openAttachment, discardFile, update.
+ * sendToOneDrive, keepFile, openAttachment, discardFile, update, ouvrirOutil.
  * Les erreurs portent un code en tête (connexion:, introuvable:, conflit:, http:, reseau:, perdu:, ecran:).
  */
 final class Pont {
@@ -53,7 +53,7 @@ final class Pont {
     static final String DEPOT = "https://github.com/officious-labs/officious-labs.github.io/releases/download/android/";
     private static final Set<String> A_ECRAN = new HashSet<>(Arrays.asList("pick", "create", "spLogin", "paste", "copy",
             "haptic", "print", "saveAs", "saveBytes", "saveAttachment", "saveAttachmentAs", "sendToOneDrive", "keepFile",
-            "openAttachment", "discardFile", "update"));
+            "openAttachment", "discardFile", "update", "ouvrirOutil"));
 
     final Context ctx;
     final String appli;

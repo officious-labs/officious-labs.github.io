@@ -41,7 +41,7 @@ import java.util.concurrent.ExecutorService;
  * Contrat du pont : voir Pont.java (07/11/2026 : le pont est commun avec la vue invisible de la synchro du matin) ; cette
  * activité ne fait que les méthodes qui demandent l'écran (demande) : pick, create, spLogin, paste, copy, haptic, print,
  * saveAs ; pièces jointes (reprises du Compagnon de Tâches, 24/10/2026) : saveAttachment, saveAttachmentAs,
- * sendToOneDrive, keepFile, openAttachment, discardFile ; update.
+ * sendToOneDrive, keepFile, openAttachment, discardFile ; update ; ouvrirOutil (icône « Officine », 16/12/2026).
  * Vers la page : compagnonResume, compagnonPause, compagnonBack ; compagnonTexte(texte) (raccourci « Nouvelle note » ou
  * texte partagé, '' pour une note vide) et compagnonFichier({name, size, type}) (fichier partagé), pour les outils dont
  * l'activité reçoit le menu Partager (déclaré dans AndroidManifest.xml).
@@ -269,6 +269,16 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
             case "discardFile":
                 partage = null; partageNom = null;
                 repondre(id, true, "");
+                return true;
+            case "ouvrirOutil":
+                // icône « Officine » en hub (16/12/2026) : ouvre l'outil demandé, s'il est connu et que son icône est affichée
+                runOnUiThread(() -> {
+                    int k = java.util.Arrays.asList(Outils.NOMS).indexOf(arg);
+                    if (k < 0) { repondre(id, false, "outil inconnu : " + arg); return; }
+                    if (!Outils.visible(this, k)) { repondre(id, false, "icône masquée : affiche-la d'abord"); return; }
+                    try { startActivity(new Intent(this, Outils.ACTIVITES[k])); repondre(id, true, ""); }
+                    catch (Exception e) { repondre(id, false, message(e)); }
+                });
                 return true;
             case "update":
                 runOnUiThread(() -> mettreAJour(id));
