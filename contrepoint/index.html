@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta name="officious-page" content="20261216221337">
+<meta name="officious-page" content="20261216221819">
 <meta name="officious-appli" content="contrepoint">
 <script>
 /* socle/outils/facade-tete.js (1.22) : la façade de la page du PC, posée en tête de page par construire.py.
@@ -3511,7 +3511,8 @@ function horsHeures() {
    des heures de travail, sans « envoyer cette fois » ni synchro hors des heures. Un fichier du téléphone (tel.local)
    se lit et s'écrit comme avant. Au PC, rien ne change. window.__onedriveTel : tests seulement (anciens mécanismes). */
 function onedriveCoupe() {
-  return !!AND && !tel.local && !pcloudActif() && !window.__onedriveTel;
+  /* 1.26.2 : pCloud ne rouvre jamais OneDrive au téléphone (1.26.0 le faisait, aux heures de travail) */
+  return !!AND && !tel.local && !window.__onedriveTel;
 }
 const TEXTE_COUPE = 'OneDrive coupé sur ce téléphone';
 /** Début des prochaines heures de bureau (9 h le prochain jour ouvré, aujourd'hui s'il est plus tôt). */
@@ -8244,7 +8245,7 @@ function reglerPcloud() {
 /* socle/js/99-exports.js : ce que l'outil voit du socle (objet global « socle »). */
 
 return {
-  version: '1.26.1',
+  version: '1.26.2',
   demarrer,
   /* fichier */
   modifie,
@@ -8307,7 +8308,7 @@ return {
   reglerSynchroLibre,
   basculerSynchroLibre: basculerLibre /* avec le message qui dit ce qui vaut désormais */,
   get enDirect() {
-    return (AND && C.backend === spBackend) || C.backend === pcloudBackend;
+    return AND && C.backend === spBackend; /* accès direct à OneDrive seulement (1.26.2 : pas pCloud) */
   },
   get enCours() {
     return C.saving;
@@ -11370,6 +11371,12 @@ function initListe() {
 /* Notes de version : une entrée par publication visible, la plus récente en tête, dates strictement décroissantes
    (montrées une fois après une mise à jour, par le socle). */
 const NOUVEAUTES = [
+  {
+    d: '2026-12-16 23:30',
+    v: '0.8.19',
+    t: 'pCloud : OneDrive reste coupé',
+    items: ['Téléphone\u00a0: avec pCloud, l’appli ne se connecte toujours jamais à OneDrive, même aux heures de travail. La version précédente l’aurait permis une fois pCloud branché (ce n’était encore le cas nulle part).']
+  },
   {
     d: '2026-12-16 23:00',
     v: '0.8.18',
