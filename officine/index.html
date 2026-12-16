@@ -182,7 +182,7 @@ function toast(t) {
 function vibrer() { pont('haptic', 'tick').catch(() => {}); }
 
 const ICONES = {
-  tourne: '<svg class="tourne" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9" opacity=".9"/></svg>',
+  attente: '<svg class="tourne" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9" opacity=".9"/></svg>',
   ok: '<svg class="coche" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   neuf: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>',
   err: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>'
@@ -205,7 +205,7 @@ async function verifier() {
   const b = $('#verifBtn');
   b.disabled = true;
   $('#majBtn').hidden = true;
-  etat('tourne', 'Recherche d’une nouvelle version…');
+  etat('attente', 'Recherche d’une nouvelle version…');
   $('#publiee').textContent = '…';
   try {
     publiee = +(await pont('checkUpdate')) || 0;
@@ -228,7 +228,7 @@ async function mettreAJour() {
   b.disabled = true;
   b.classList.remove('appel');
   vibrer();
-  etat('tourne', 'Téléchargement de la nouvelle version…');
+  etat('attente', 'Téléchargement de la nouvelle version…');
   try {
     await pont('update');
     etat('ok', 'Installée' + NB + ': l’appli va se rouvrir');

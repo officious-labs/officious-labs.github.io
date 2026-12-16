@@ -34,7 +34,7 @@ def page(nav, publiee, sombre=False):
                      color_scheme='dark' if sombre else 'light')
     p.add_init_script(FAUX % ('null' if publiee is None else publiee))
     p.goto(PAGE)
-    p.wait_for_selector('#etat:not(.tourne)')
+    p.wait_for_selector('#etat:not(.attente)')
     p.wait_for_selector('#outils li')
     return p
 
@@ -65,6 +65,16 @@ with sync_playwright() as pw:
     p.wait_for_function("__appels.some(a => a[0] === 'ouvrirOutil' && a[1] === 'saison')")
     # nouvelle version
     p = page(nav, 57)
+    # pendant la recherche, seule la petite icône tourne, jamais la ligne de texte (vu par François le 16/12)
+    p.evaluate("__publiee = 58")
+    p.click('#verifBtn')
+    assert p.evaluate("document.querySelector('#etat').classList.contains('tourne')") is False
+    assert p.evaluate("getComputedStyle(document.querySelector('#etat')).animationName") == 'none'
+    assert p.locator('#etat svg.tourne').count() == 1
+    p.wait_for_selector('#etat.neuf')
+    p.evaluate("__publiee = 57")
+    p.click('#verifBtn')
+    p.wait_for_selector('#etat.neuf')
     assert p.text_content('#publiee') == '3.0.57'
     assert 'Nouvelle version : 3.0.57' in p.text_content('#etat')
     assert p.is_visible('#majBtn')
