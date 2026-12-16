@@ -236,7 +236,7 @@ final class Pont {
                 io.execute(() -> {
                     try {
                         JSONObject o = new JSONObject(arg);
-                        Outils.afficher(ctx, appli, o.getString("appli"), o.getBoolean("visible"));
+                        Outils.afficher(ctx, o.getString("appli"), o.getBoolean("visible"));
                         repondre(id, true, "");
                     } catch (Exception e) { repondre(id, false, message(e)); }
                 });

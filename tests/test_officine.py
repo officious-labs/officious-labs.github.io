@@ -20,7 +20,6 @@ window.Compagnon = { request(id, m, arg) {
   if (m === 'outils') return r(true, JSON.stringify(__outils));
   if (m === 'afficherOutil') {
     const o = JSON.parse(arg), t = __outils.find(x => x.appli === o.appli);
-    if (!o.visible && __outils.filter(x => x.visible).length <= 1) return r(false, 'il faut garder au moins une icône');
     t.visible = o.visible; return r(true, '');
   }
   if (m === 'update') return r(true, '');
@@ -48,23 +47,22 @@ with sync_playwright() as pw:
     assert 'à jour' in p.text_content('#etat'), p.text_content('#etat')
     assert p.is_hidden('#majBtn')
     if CAPT: p.screenshot(path=str(CAPT / 'officine-a-jour.png'))
-    # hub : Saison et Tâches, pas Contrepoint (masqué) ; toucher ouvre l'outil
-    assert p.eval_on_selector_all('#hub button', 'b => b.map(x => x.dataset.appli)') == ['saison', 'taches']
+    # hub : les trois outils, Contrepoint compris (masqué de l'accueil seulement) ; toucher ouvre l'outil
+    TOUS = ['saison', 'taches', 'contrepoint']
+    assert p.eval_on_selector_all('#hub button', 'b => b.map(x => x.dataset.appli)') == TOUS
     assert p.locator('#hub button[data-appli=taches] svg path').count() > 3
-    p.click('#hub button[data-appli=taches]')
-    p.wait_for_function("__appels.some(a => a[0] === 'ouvrirOutil' && a[1] === 'taches')")
-    # outils : masquer Saison, puis Tâches refusé (dernière icône)
+    p.click('#hub button[data-appli=contrepoint]')
+    p.wait_for_function("__appels.some(a => a[0] === 'ouvrirOutil' && a[1] === 'contrepoint')")
+    # accueil : retirer Saison puis Tâches (plus de « dernière icône » : Officine reste toujours)
     p.click('#outils li:nth-child(1) .bascule')
     p.wait_for_function("__outils[0].visible === false")
     p.wait_for_selector('#toast.vu')
-    assert ' : icône masquée' in p.text_content('#toast')
-    assert p.is_disabled('#outils li:nth-child(2) input'), 'la dernière icône visible doit être grisée'
-    assert 'dernière icône' in p.text_content('#outils li:nth-child(2)')
-    p.click('#outils li:nth-child(3) .bascule')
-    p.wait_for_function("__outils[2].visible === true")
-    p.wait_for_function("!document.querySelector('#outils li:nth-child(2) input').disabled")
-    assert not p.is_disabled('#outils li:nth-child(2) input')
-    assert p.eval_on_selector_all('#hub button', 'b => b.map(x => x.dataset.appli)') == ['taches', 'contrepoint']
+    assert 'Saison\u00a0: icône retirée de l’écran d’accueil' in p.text_content('#toast')
+    p.click('#outils li:nth-child(2) .bascule')
+    p.wait_for_function("__outils[1].visible === false")
+    assert p.eval_on_selector_all('#hub button', 'b => b.map(x => x.dataset.appli)') == TOUS
+    p.click('#hub button[data-appli=saison]')
+    p.wait_for_function("__appels.some(a => a[0] === 'ouvrirOutil' && a[1] === 'saison')")
     # nouvelle version
     p = page(nav, 57)
     assert p.text_content('#publiee') == '3.0.57'

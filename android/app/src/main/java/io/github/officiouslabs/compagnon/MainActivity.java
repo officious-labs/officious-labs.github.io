@@ -271,11 +271,10 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
                 repondre(id, true, "");
                 return true;
             case "ouvrirOutil":
-                // icône « Officine » en hub (16/12/2026) : ouvre l'outil demandé, s'il est connu et que son icône est affichée
+                // icône « Officine » en hub (16/12/2026) : ouvre l'outil demandé, même si son icône est masquée
                 runOnUiThread(() -> {
-                    int k = java.util.Arrays.asList(Outils.NOMS).indexOf(arg);
+                    int k = Outils.rang(arg);
                     if (k < 0) { repondre(id, false, "outil inconnu : " + arg); return; }
-                    if (!Outils.visible(this, k)) { repondre(id, false, "icône masquée : affiche-la d'abord"); return; }
                     try { startActivity(new Intent(this, Outils.ACTIVITES[k])); repondre(id, true, ""); }
                     catch (Exception e) { repondre(id, false, message(e)); }
                 });

@@ -9,6 +9,6 @@
         <intent
             android:action="io.github.officiouslabs.compagnon.NOTE"
             android:targetPackage="io.github.officiouslabs.compagnon"
-            android:targetClass="io.github.officiouslabs.compagnon.TachesActivity" />
+            android:targetClass="io.github.officiouslabs.compagnon.TachesOutil" />
     </shortcut>
 </shortcuts>

@@ -90,12 +90,11 @@ public class SynchroMatin extends Service {
         return START_NOT_STICKY;
     }
 
-    /** Outil suivant (icône affichée) ; à la fin, le bilan. */
+    /** Outil suivant (tous, icône masquée ou non depuis le 16/12/2026 : masquer ne retire que l'icône) ; à la fin, le bilan. */
     private void suivant() {
         detruireVue();
         if (termine) return;
         rang++;
-        while (rang < Outils.NOMS.length && !Outils.visible(this, rang)) rang++;
         if (rang >= Outils.NOMS.length) { terminer(); return; }
         final int k = rang;
         String appli = Outils.NOMS[k], titre = Outils.TITRES[k];
@@ -146,7 +145,6 @@ public class SynchroMatin extends Service {
     private void apresOutil() {
         detruireVue();
         int k = rang + 1;
-        while (k < Outils.NOMS.length && !Outils.visible(this, k)) k++;
         if (k >= Outils.NOMS.length) { suivant(); return; }
         afficherEnCours("En cours…");
         h.postDelayed(this::suivant, MINUTE + 1000L * HASARD.nextInt(4 * 60));
@@ -260,13 +258,10 @@ public class SynchroMatin extends Service {
         } catch (Exception ignored) { }
     }
 
-    /** Notification du bilan : une ligne par outil ; un toucher ouvre Tâches (ou le premier outil affiché). */
+    /** Notification du bilan : une ligne par outil ; un toucher ouvre Tâches (ouvrable même si son icône est masquée). */
     private static void notifier(Context c, String titre, String texte) {
         try {
-            int k = -1;
-            for (int i = 0; i < Outils.NOMS.length; i++) if ("taches".equals(Outils.NOMS[i]) && Outils.visible(c, i)) k = i;
-            for (int i = 0; k < 0 && i < Outils.NOMS.length; i++) if (Outils.visible(c, i)) k = i;
-            Intent ouvrir = new Intent(c, Outils.ACTIVITES[Math.max(k, 0)]).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            Intent ouvrir = new Intent(c, Outils.activiteDe("taches")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, 11, ouvrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             String premiere = texte.contains("\n") ? texte.substring(0, texte.indexOf('\n')) : texte;
             Notification n = new Notification.Builder(c, CANAL)

@@ -38,7 +38,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".SaisonActivity"
+            android:name=".SaisonOutil"
             android:label="Saison"
             android:icon="@mipmap/ic_saison"
             android:taskAffinity="io.github.officiouslabs.compagnon.saison"
@@ -46,13 +46,22 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
+        </activity>
+        <!-- icône de l'écran d'accueil : un alias, seul masqué (16/12/2026) ; il garde l'ancien nom pour ne pas perdre
+             les icônes posées ni les réglages « outils affichés » -->
+        <activity-alias
+            android:name=".SaisonActivity"
+            android:targetActivity=".SaisonOutil"
+            android:label="Saison"
+            android:icon="@mipmap/ic_saison"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <activity
-            android:name=".ContrepointActivity"
+            android:name=".ContrepointOutil"
             android:label="Contrepoint"
             android:icon="@mipmap/ic_contrepoint"
             android:taskAffinity="io.github.officiouslabs.compagnon.contrepoint"
@@ -60,13 +69,22 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
+        </activity>
+        <!-- icône de l'écran d'accueil : un alias, seul masqué (16/12/2026) ; il garde l'ancien nom pour ne pas perdre
+             les icônes posées ni les réglages « outils affichés » -->
+        <activity-alias
+            android:name=".ContrepointActivity"
+            android:targetActivity=".ContrepointOutil"
+            android:label="Contrepoint"
+            android:icon="@mipmap/ic_contrepoint"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
         <activity
-            android:name=".TachesActivity"
+            android:name=".TachesOutil"
             android:label="Tâches"
             android:icon="@mipmap/ic_taches"
             android:taskAffinity="io.github.officiouslabs.compagnon.taches"
@@ -74,10 +92,6 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- appui long sur l'icône : « Nouvelle note » -->
             <intent-filter>
                 <action android:name="io.github.officiouslabs.compagnon.NOTE" />
@@ -89,8 +103,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/raccourcis_taches" />
         </activity>
+        <!-- icône de l'écran d'accueil : un alias, seul masqué (16/12/2026) ; il garde l'ancien nom pour ne pas perdre
+             les icônes posées ni les réglages « outils affichés » -->
+        <activity-alias
+            android:name=".TachesActivity"
+            android:targetActivity=".TachesOutil"
+            android:label="Tâches"
+            android:icon="@mipmap/ic_taches"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/raccourcis_taches" />
+        </activity-alias>
         <!-- prête à l'appli OneDrive le fichier partagé qu'on lui confie (pièces jointes de Tâches) -->
         <provider android:name=".Partage" android:authorities="io.github.officiouslabs.compagnon.partage"
             android:exported="false" android:grantUriPermissions="true" />
