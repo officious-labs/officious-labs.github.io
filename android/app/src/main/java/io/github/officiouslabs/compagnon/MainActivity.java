@@ -110,11 +110,19 @@ public abstract class MainActivity extends Activity implements Pont.Ecran {
 
     private static boolean notre(Uri u) { return Pont.notre(u); }
 
+    /** Connexion à pCloud (socle 1.26, 16/12/2026) : ses pages restent dans l'écran, pour que pCloud revienne sur la
+        page de l'outil avec le jeton ; ouvertes dans Chrome, le jeton n'arriverait jamais ici. Le pont n'y répond pas
+        (autorisee = notre(…), onPageStarted). */
+    private static boolean pcloud(Uri u) {
+        String h = u == null ? null : u.getHost();
+        return u != null && "https".equals(u.getScheme()) && h != null && (h.equals("pcloud.com") || h.endsWith(".pcloud.com"));
+    }
+
     private class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
-            if (notre(u)) return false;
+            if (notre(u) || pcloud(u)) return false;
             ouvrirAilleurs(u);
             return true;
         }
