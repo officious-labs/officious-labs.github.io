@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="officious-appli" content="officine">
+<meta name="color-scheme" content="light dark">
+<title>Officine</title>
+<!--
+  Page de l'icône « Officine » du Compagnon (15/12/2026, demande de François) : l'appli elle-même, pas un outil.
+  Écrite à la main, sans socle ni fichier de données : version installée et publiée, « Mettre à jour », outils affichés.
+  Elle parle au Compagnon par le même pont que les outils (request / compagnonReply) et n'appelle jamais OneDrive.
+  Embarquée dans l'appli à chaque fabrication (meta officious-appli), pour s'ouvrir aussi hors connexion.
+-->
+<style>
+:root {
+  --fond: #f5f6f8; --papier: #fff; --encre: #1f2933; --gris: #5b6470; --pale: #7d8590; --filet: #e3e6ea;
+  --accent: #0b7285; --accent-pale: #e3f1f3; --rouge: #c8102e; --vert: #2b8a3e;
+  --ombre: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #16191d; --papier: #1e2227; --encre: #e6e8eb; --gris: #a3abb5; --pale: #8a929c; --filet: #2c3239;
+    --accent: #5cc3d6; --accent-pale: #1d3439; --rouge: #f0657a; --vert: #69c27a; --ombre: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; background: var(--fond); color: var(--encre);
+  font: 16px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+}
+main { max-width: 520px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 14px; margin: 6px 4px 22px; }
+header svg { flex: none; }
+h1 { font-size: 26px; line-height: 1.1; margin: 0; letter-spacing: -.01em; }
+header p { margin: 2px 0 0; color: var(--gris); font-size: 14px; }
+section {
+  background: var(--papier); border: 1px solid var(--filet); border-radius: 16px; box-shadow: var(--ombre);
+  padding: 16px 18px; margin-bottom: 16px;
+}
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--pale); margin: 0 0 10px; font-weight: 600; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 12px; }
+dt { color: var(--gris); }
+dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.etat { display: flex; align-items: center; gap: 10px; min-height: 28px; margin: 4px 0 14px; color: var(--gris); }
+.etat.ok { color: var(--vert); }
+.etat.neuf { color: var(--accent); font-weight: 600; }
+.etat.err { color: var(--rouge); }
+.etat svg { flex: none; }
+.tourne { animation: tourne .9s linear infinite; transform-origin: 50% 50%; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+.coche path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: trace .35s ease-out .05s forwards; }
+@keyframes trace { to { stroke-dashoffset: 0; } }
+.boutons { display: flex; gap: 10px; flex-wrap: wrap; }
+button {
+  font: inherit; font-weight: 600; border-radius: 12px; padding: 11px 18px; min-height: 46px; border: 1px solid var(--filet);
+  background: var(--papier); color: var(--encre); transition: transform .12s ease, background-color .15s;
+}
+button:active:not(:disabled) { transform: scale(.96); }
+button:disabled { opacity: .5; }
+button.primaire { background: var(--accent); border-color: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { button.primaire { color: #0d1b1f; } }
+button.primaire.appel { animation: appel 2.4s ease-in-out infinite; }
+@keyframes appel { 0%, 70%, 100% { box-shadow: 0 0 0 0 transparent; } 35% { box-shadow: 0 0 0 7px var(--accent-pale); } }
+.outils { list-style: none; margin: 0; padding: 0; }
+.outils li + li { border-top: 1px solid var(--filet); }
+.outils label { display: flex; align-items: center; gap: 14px; padding: 12px 2px; min-height: 52px; }
+.outils .nom { flex: 1; font-weight: 600; }
+.outils .note { color: var(--pale); font-size: 13px; font-weight: 400; }
+.bascule { position: relative; flex: none; width: 46px; height: 28px; }
+.bascule input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.bascule span {
+  position: absolute; inset: 0; border-radius: 14px; background: var(--filet); transition: background-color .18s; pointer-events: none;
+}
+.bascule span::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1);
+}
+.bascule input:checked + span { background: var(--accent); }
+.bascule input:checked + span::after { transform: translateX(18px); }
+.bascule input:disabled + span { opacity: .45; }
+.aide { color: var(--pale); font-size: 13px; margin: 10px 2px 0; }
+.ailleurs { text-align: center; color: var(--gris); padding: 40px 10px; }
+#toast {
+  position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0;
+  background: var(--encre); color: var(--papier); padding: 11px 18px; border-radius: 12px; font-size: 15px; max-width: calc(100% - 32px);
+  transition: opacity .2s, transform .25s cubic-bezier(.3, 1.3, .5, 1); pointer-events: none; text-align: center;
+}
+#toast.vu { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } .coche path { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="52" height="52" viewBox="0 0 108 108" aria-hidden="true">
+      <rect width="108" height="108" rx="30" fill="#fff" stroke="var(--filet)" stroke-width="2"/>
+      <circle cx="54" cy="54" r="23" fill="none" stroke="#1f2933" stroke-width="7"/>
+      <circle cx="45" cy="54" r="3.2" fill="#215e99"/><circle cx="54" cy="54" r="3.2" fill="#c8102e"/><circle cx="63" cy="54" r="3.2" fill="#3a7c22"/>
+    </svg>
+    <div>
+      <h1>Officine</h1>
+      <p>L’appli de la suite, by Officious Labs</p>
+    </div>
+  </header>
+
+  <div id="contenu" hidden>
+    <section id="version">
+      <h2>Version</h2>
+      <dl>
+        <dt>Installée</dt><dd id="installee">…</dd>
+        <dt>Publiée</dt><dd id="publiee">…</dd>
+      </dl>
+      <div class="etat" id="etat" role="status" aria-live="polite"></div>
+      <div class="boutons">
+        <button id="majBtn" class="primaire" hidden>Mettre à jour</button>
+        <button id="verifBtn">Vérifier</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Outils affichés</h2>
+      <ul class="outils" id="outils"></ul>
+      <p class="aide">Une icône masquée disparaît de l’écran d’accueil, sans rien désinstaller ni effacer. Il en reste toujours une.</p>
+    </section>
+  </div>
+
+  <p class="ailleurs" id="ailleurs" hidden>Cette page s’ouvre depuis l’icône « Officine » du téléphone.</p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* Pont du Compagnon : request(id, méthode, argument) ; réponse par window.compagnonReply(id, ok, valeur). */
+const AND = window.Compagnon || null;
+let seq = 0;
+const attente = {};
+function pont(m, arg) {
+  return new Promise((res, rej) => {
+    const id = ++seq;
+    attente[id] = { res, rej };
+    try { AND.request(id, m, arg == null ? '' : String(arg)); } catch (e) { delete attente[id]; rej(e); }
+  });
+}
+window.compagnonReply = (id, ok, val) => {
+  const a = attente[id];
+  if (!a) return;
+  delete attente[id];
+  ok ? a.res(val) : a.rej(new Error(val));
+};
+
+const $ = s => document.querySelector(s);
+const NB = ' ';
+/** Message d'erreur sans son code en tête (reseau:, http:…). */
+const sansCode = e => String((e && e.message) || e || '').replace(/^[a-z]+:/, '').trim() || 'erreur inconnue';
+
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t;
+  el.classList.add('vu');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('vu'), 2800);
+}
+function vibrer() { pont('haptic', 'tick').catch(() => {}); }
+
+const ICONES = {
+  tourne: '<svg class="tourne" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3a9 9 0 1 1-9 9" opacity=".9"/></svg>',
+  ok: '<svg class="coche" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  neuf: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>',
+  err: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>'
+};
+function etat(genre, texte) {
+  const el = $('#etat');
+  el.className = 'etat ' + genre;
+  el.innerHTML = (ICONES[genre] || '') + '<span></span>';
+  el.lastChild.textContent = texte;
+}
+
+/* ---- version ---- */
+let installee = 0, nomInstallee = '', publiee = 0;
+/** « 3.0.53 » : le préfixe de la version installée, suivi de la fabrication publiée (version.txt ne donne que celle-ci). */
+function nomDe(fab) {
+  const p = nomInstallee.split('.');
+  return p.length >= 3 ? p.slice(0, -1).join('.') + '.' + fab : 'fabrication ' + fab;
+}
+async function verifier() {
+  const b = $('#verifBtn');
+  b.disabled = true;
+  $('#majBtn').hidden = true;
+  etat('tourne', 'Recherche d’une nouvelle version…');
+  $('#publiee').textContent = '…';
+  try {
+    publiee = +(await pont('checkUpdate')) || 0;
+    $('#publiee').textContent = publiee ? nomDe(publiee) : '?';
+    if (publiee > installee) {
+      etat('neuf', 'Nouvelle version' + NB + ': ' + nomDe(publiee));
+      $('#majBtn').hidden = false;
+      $('#majBtn').classList.add('appel');
+    } else {
+      etat('ok', 'L’appli est à jour');
+    }
+  } catch (e) {
+    $('#publiee').textContent = '?';
+    etat('err', 'Vérification impossible' + NB + ': ' + sansCode(e));
+  }
+  b.disabled = false;
+}
+async function mettreAJour() {
+  const b = $('#majBtn');
+  b.disabled = true;
+  b.classList.remove('appel');
+  vibrer();
+  etat('tourne', 'Téléchargement de la nouvelle version…');
+  try {
+    await pont('update');
+    etat('ok', 'Installée' + NB + ': l’appli va se rouvrir');
+  } catch (e) {
+    etat('err', sansCode(e));
+    b.disabled = false;
+  }
+}
+
+/* ---- outils affichés ---- */
+async function outils() {
+  let L;
+  try { L = JSON.parse(await pont('outils')); } catch (e) { return toast(sansCode(e)); }
+  const ul = $('#outils');
+  ul.innerHTML = '';
+  const visibles = () => L.filter(o => o.visible).length;
+  const regler = () => {
+    /* la dernière icône visible reste : sa case est grisée (le Compagnon le refuse de toute façon) */
+    for (const c of ul.querySelectorAll('input')) {
+      const o = L.find(x => x.appli === c.dataset.appli);
+      c.disabled = o.visible && visibles() <= 1;
+      c.closest('label').querySelector('.note').textContent = c.disabled ? 'dernière icône, toujours affichée' : '';
+    }
+  };
+  for (const o of L) {
+    const li = document.createElement('li');
+    li.innerHTML = '<label><span class="nom"></span><span class="bascule"><input type="checkbox"><span></span></span></label>';
+    const nom = li.querySelector('.nom');
+    nom.textContent = o.titre;
+    const note = document.createElement('div');
+    note.className = 'note';
+    nom.append(note);
+    const c = li.querySelector('input');
+    c.checked = o.visible;
+    c.dataset.appli = o.appli;
+    c.setAttribute('aria-label', 'Icône ' + o.titre);
+    c.onchange = async () => {
+      vibrer();
+      try {
+        await pont('afficherOutil', JSON.stringify({ appli: o.appli, visible: c.checked }));
+        o.visible = c.checked;
+        toast(o.titre + NB + ': icône ' + (c.checked ? 'affichée' : 'masquée'));
+      } catch (e) {
+        c.checked = !c.checked;
+        toast(sansCode(e));
+      }
+      regler();
+    };
+    ul.append(li);
+  }
+  regler();
+}
+
+/* retour au premier plan : une icône a pu être masquée depuis un outil, une version publiée entre-temps */
+let dernierRetour = 0;
+window.compagnonResume = () => {
+  if (Date.now() - dernierRetour < 2000) return;
+  dernierRetour = Date.now();
+  outils();
+  if (!$('#majBtn').disabled) verifier();
+};
+window.compagnonPause = () => {};
+window.compagnonBack = () => false;
+
+async function demarrer() {
+  if (!AND) { $('#ailleurs').hidden = false; return; }
+  $('#contenu').hidden = false;
+  $('#verifBtn').onclick = () => { vibrer(); verifier(); };
+  $('#majBtn').onclick = mettreAJour;
+  try {
+    const [v, n] = await Promise.all([pont('version'), pont('versionNom').catch(() => '')]);
+    installee = +v || 0;
+    nomInstallee = n || String(installee);
+  } catch (e) {}
+  $('#installee').textContent = nomInstallee || '?';
+  dernierRetour = Date.now();
+  outils();
+  verifier();
+}
+demarrer();
+</script>
+</body>
+</html>

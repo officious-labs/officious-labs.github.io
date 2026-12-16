@@ -20,7 +20,9 @@ final class Outils {
     static final String[] TITRES = { "Saison", "Tâches", "Contrepoint" };
     static final Class<?>[] ACTIVITES = { SaisonActivity.class, TachesActivity.class, ContrepointActivity.class };
 
+    /** Activité d'un outil, ou de l'icône « Officine » (hors de la table : ni masquable ni synchronisée). */
     static Class<?> activiteDe(String appli) {
+        if ("officine".equals(appli)) return OfficineActivity.class;
         for (int i = 0; i < NOMS.length; i++) if (NOMS[i].equals(appli)) return ACTIVITES[i];
         return ACTIVITES[0];
     }

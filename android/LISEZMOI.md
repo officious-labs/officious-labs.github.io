@@ -6,6 +6,7 @@ Une seule appli Android pour toute la suite (« Officine » dans les réglages d
   1. Créer une activité de trois lignes (`XxxActivity extends MainActivity`, `appli()` renvoie le nom de l’outil).
   2. La déclarer dans `AndroidManifest.xml` avec son libellé, son icône (`mipmap-anydpi-v26/ic_xxx.xml`) et sa `taskAffinity`.
   3. L’ajouter à la table de `Outils.java`.
+- **Icône « Officine »** (16/12/2026, demande de François) : l’appli elle-même, `OfficineActivity`, page `https://officious-labs.github.io/officine/` servie comme celles des outils (en ligne, sinon copie, sinon embarquée). Elle montre la version installée et la publiée, « Mettre à jour » sans passer par un outil ni attendre la vérification des 6 heures, et les outils affichés (une bascule par outil). Elle n’est pas dans la table d’`Outils.java` : on ne peut pas la masquer, et la synchro du matin la saute. Après une mise à jour lancée depuis elle, c’est elle qui se rouvre (`Outils.activiteDe("officine")`). La page n’appelle jamais OneDrive.
 - **Outils affichés** : depuis n’importe quel outil (menu ⋯), on masque ou réaffiche les icônes des autres. Android désactive l’activité, rien n’est désinstallé. Pour partager un seul outil, on installe Officine et on ne garde que son icône.
 - **La page d’un outil** est `https://officious-labs.github.io/<outil>/`, servie par l’appli dans cet ordre :
   - en ligne si le réseau répond en 4 s, et elle est alors gardée en copie ;

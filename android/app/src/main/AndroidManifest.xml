@@ -22,6 +22,21 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Officious"
         android:allowBackup="false">
+        <!-- l'appli elle-même (15/12/2026) : version, « Mettre à jour », outils affichés ; toujours visible -->
+        <activity
+            android:name=".OfficineActivity"
+            android:label="Officine"
+            android:icon="@mipmap/ic_launcher"
+            android:taskAffinity="io.github.officiouslabs.compagnon.officine"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".SaisonActivity"
             android:label="Saison"
