@@ -13,7 +13,7 @@ import org.json.JSONObject;
  * et les réglages faits avant le 16/12/2026). Pour en ajouter un : une ligne ici, son activité, et dans AndroidManifest.xml
  * son activité et son alias.
  * Masquer un outil (réglage « Outils affichés ») désactive seulement son alias : l'icône quitte l'écran d'accueil, l'outil
- * reste ouvrable depuis l'icône « Officine » (hub), synchronisé le matin, et Tâches reçoit toujours le menu Partager.
+ * reste ouvrable depuis l'icône « Officine » (hub), et Tâches reçoit toujours le menu Partager.
  * L'icône « Officine » n'est jamais masquée : on peut masquer tous les outils.
  */
 final class Outils {
@@ -25,7 +25,7 @@ final class Outils {
     /** Icônes de l'écran d'accueil (alias). */
     static final String[] ICONES = { ".SaisonActivity", ".TachesActivity", ".ContrepointActivity" };
 
-    /** Activité d'un outil, ou de l'icône « Officine » (hors de la table : ni masquable ni synchronisée). */
+    /** Activité d'un outil, ou de l'icône « Officine » (hors de la table : jamais masquée). */
     static Class<?> activiteDe(String appli) {
         if ("officine".equals(appli)) return OfficineActivity.class;
         for (int i = 0; i < NOMS.length; i++) if (NOMS[i].equals(appli)) return ACTIVITES[i];
